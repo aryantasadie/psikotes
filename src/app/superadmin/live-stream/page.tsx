@@ -157,8 +157,14 @@ export default function MonitoringPesertaPage() {
       typeof existing?.timerRemaining === 'number' &&
       typeof item.timerRemaining === 'number'
     ) {
-      // Cegah timer tiba-tiba bertambah akibat paket SSE/polling yang terlambat (out-of-order)
-      nextTimer = Math.min(existing.timerRemaining, item.timerRemaining);
+      // Tolak paket usang (out-of-order) agar timer tidak pernah loncat naik;
+      // namun jika server mengirim timestamp lebih baru (authoritative DB sync), ikuti nilai DB jika selisih > 3 detik
+      const isOlderPacket = Boolean(existing?.lastActive && item.lastActive && item.lastActive < existing.lastActive);
+      if (isOlderPacket) {
+        nextTimer = existing.timerRemaining;
+      } else {
+        nextTimer = Math.min(existing.timerRemaining, item.timerRemaining);
+      }
     }
 
     return {

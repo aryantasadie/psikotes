@@ -98,9 +98,11 @@ model TestParticipant {
   status        String   @default("pending") // "pending", "in_progress", "completed", "stopped"
   plainPassword String?  // Password awal saat akun digenerate
   unpausedTests String?  // JSON array tes yang telah di-unpause untuk peserta ini
-  isPaused      Boolean  @default(false) // Individual participant pause status
-  currentTest   String?  // Module currently being taken (e.g. "PAPI_KOSTICK")
-  startTime     DateTime?
+  isPaused           Boolean   @default(false) // Individual participant pause status
+  currentTest        String?   // Module currently being taken (e.g. "PAPI_KOSTICK")
+  liveTimerRemaining Int?      // Sisa detik countdown resmi dari test_timer_left_<slug>
+  liveTimerUpdatedAt DateTime? // Timestamp terakhir sinkronisasi timer dari peserta
+  startTime          DateTime?
   endTime       DateTime?
 
   user       User     @relation(fields: [userId], references: [id])

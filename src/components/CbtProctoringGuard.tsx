@@ -735,7 +735,10 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
 
     // Check active timer
     let timerRemaining: number | null = null;
-    const savedTimer = activeTestName ? localStorage.getItem('cbt_active_timer_left') : null;
+    const cleanActiveSlug = activeTestName ? activeTestName.toLowerCase().replace(/[\s\-_]+/g, '') : '';
+    const savedTimer = activeTestName
+      ? (localStorage.getItem(`test_timer_left_${cleanActiveSlug}`) ?? (cleanActiveSlug.includes('papi') ? localStorage.getItem('test_timer_left_papi') : null) ?? localStorage.getItem('cbt_active_timer_left'))
+      : null;
     if (savedTimer !== null) {
       const parsedTimer = parseInt(savedTimer, 10);
       if (!isNaN(parsedTimer) && parsedTimer >= 0) {
@@ -944,7 +947,10 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
 
         // Determine timer remaining
         let timerRemaining: number | null = null;
-        const savedTimer = activeTestName ? localStorage.getItem('cbt_active_timer_left') : null;
+        const cleanActiveSlug = activeTestName ? activeTestName.toLowerCase().replace(/[\s\-_]+/g, '') : '';
+    const savedTimer = activeTestName
+      ? (localStorage.getItem(`test_timer_left_${cleanActiveSlug}`) ?? (cleanActiveSlug.includes('papi') ? localStorage.getItem('test_timer_left_papi') : null) ?? localStorage.getItem('cbt_active_timer_left'))
+      : null;
         if (savedTimer !== null) {
           const parsedTimer = parseInt(savedTimer, 10);
           if (!isNaN(parsedTimer) && parsedTimer >= 0) {

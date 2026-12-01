@@ -73,6 +73,8 @@ export async function GET() {
               status: true,
               isPaused: true,
               currentTest: true,
+              liveTimerRemaining: true,
+              liveTimerUpdatedAt: true,
               unpausedTests: true,
               plainPassword: true,
               user: {
@@ -163,6 +165,15 @@ export async function GET() {
           let unpausedArr: string[] = [];
           try { unpausedArr = p.unpausedTests ? JSON.parse(p.unpausedTests) : []; } catch (e) {}
 
+          const updatedMs = p.liveTimerUpdatedAt ? p.liveTimerUpdatedAt.getTime() : 0;
+          const isRecentlyActive = updatedMs > 0 && (Date.now() - updatedMs <= 25000);
+          const isEffectivelyPaused = Boolean(p.isPaused || b.isPaused);
+          const elapsedSec = isEffectivelyPaused || !isRecentlyActive ? 0 : Math.max(0, Math.floor((Date.now() - updatedMs) / 1000));
+          const syncedTimerRemaining =
+            isRecentlyActive && typeof p.liveTimerRemaining === 'number' && p.currentTest && p.status === 'in_progress'
+              ? Math.max(0, p.liveTimerRemaining - elapsedSec)
+              : null;
+
           return {
             id: p.id,
             userId: p.userId,
@@ -175,6 +186,8 @@ export async function GET() {
             lockedUntil: (p.user as any).lockedUntil || null,
             isPermanentLocked: Boolean((p.user as any).isPermanentLocked),
             currentTest: p.currentTest || null,
+            timerRemaining: syncedTimerRemaining,
+            lastActive: isRecentlyActive ? updatedMs : undefined,
             unpausedTests: unpausedArr,
             password: p.plainPassword || '123456'
           };

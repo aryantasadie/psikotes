@@ -6,6 +6,8 @@ import { updateStreamSession } from '@/lib/streamStore';
 
 // In-memory cache (30s TTL) so live frame broadcasts don't query PostgreSQL on every frame
 const ownershipCache = new Map<string, { valid: boolean; status: string; expiresAt: number }>();
+// Throttle DB timer persistence to once every 1.5s per participant (or immediately on test/status change)
+const lastDbTimerSync = new Map<number, { ts: number; test: string | null; timer: number | null }>();
 
 export async function POST(req: Request) {
   try {
@@ -44,11 +46,11 @@ export async function POST(req: Request) {
 
     let finalStatus = status;
     let finalIsPaused = isPaused;
+    const now = Date.now();
 
     // Validate ownership for testees & check authoritative DB status (cached for 30s in RAM)
     if (userRole === 'testee' || userRole === 'user') {
       const cacheKey = `${pId}:${userId}`;
-      const now = Date.now();
       const cached = ownershipCache.get(cacheKey);
 
       if (cached && cached.expiresAt > now) {
@@ -76,6 +78,34 @@ export async function POST(req: Request) {
       }
     }
 
+    const normalizedTimer =
+      typeof timerRemaining === 'number' && !isNaN(timerRemaining) && timerRemaining >= 0 && currentTestName
+        ? Math.floor(timerRemaining)
+        : null;
+
+    // Persist live timer & heartbeat to PostgreSQL (shared across all Vercel serverless instances & browsers)
+    const prevSync = lastDbTimerSync.get(pId);
+    const shouldSyncDb =
+      !prevSync ||
+      now - prevSync.ts >= 1500 ||
+      prevSync.test !== (currentTestName || null) ||
+      finalStatus === 'offline' ||
+      finalStatus === 'completed' ||
+      finalStatus === 'stopped';
+
+    if (shouldSyncDb) {
+      lastDbTimerSync.set(pId, { ts: now, test: currentTestName || null, timer: normalizedTimer });
+      const isEnded = finalStatus === 'offline' || finalStatus === 'completed' || finalStatus === 'stopped';
+      prisma.testParticipant.update({
+        where: { id: pId },
+        data: {
+          ...(currentTestName ? { currentTest: currentTestName } : {}),
+          liveTimerRemaining: isEnded ? null : normalizedTimer,
+          liveTimerUpdatedAt: isEnded ? null : new Date(now),
+        }
+      }).catch(() => {});
+    }
+
     updateStreamSession({
       participantId: pId,
       name: name || `Participant ${pId}`,
@@ -83,17 +113,17 @@ export async function POST(req: Request) {
       testTitle: testTitle || 'Psikotes Ujian',
       cameraFrameUrl: cameraFrame || null,
       screenFrameUrl: screenFrame || null,
-      lastActive: Date.now(),
+      lastActive: now,
       violationCount: violationCount || 0,
       latestViolationReason: latestViolationReason || undefined,
-      currentTestName: currentTestName || undefined,
-      timerRemaining: timerRemaining !== undefined ? timerRemaining : undefined,
+      currentTestName: currentTestName || null,
+      timerRemaining: normalizedTimer,
       completedTests: Array.isArray(completedTests) ? completedTests : undefined,
       status: finalStatus || undefined,
       isPaused: finalIsPaused !== undefined ? finalIsPaused : undefined
     });
 
-    return NextResponse.json({ success: true, timestamp: Date.now() });
+    return NextResponse.json({ success: true, timestamp: now });
   } catch (error) {
     console.error('Error broadcasting live stream:', error);
     return NextResponse.json({ error: 'Failed to broadcast stream' }, { status: 500 });
