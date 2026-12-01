@@ -43,15 +43,15 @@ export default withAuth(
       return NextResponse.redirect(new URL('/', req.url));
     }
 
-    // 5. Proteksi Stream Feed & SSE (Hanya pengawas/staf)
+    // 5. Proteksi Stream Feed & SSE (Pengawas/staf dan klien untuk sesinya sendiri)
     if ((path.startsWith("/api/stream/feed") || path.startsWith("/api/stream/sse")) && 
-        !["superadmin", "tester", "psikolog"].includes(role)) {
+        !["superadmin", "tester", "psikolog", "client"].includes(role)) {
       return NextResponse.json({ error: "Forbidden: Akses stream khusus pengawas" }, { status: 403 });
     }
 
-    // 6. Proteksi Uploads Privat (Khusus staf)
+    // 6. Proteksi Uploads Privat (Staf dan klien untuk foto pengawasan sesinya)
     if (path.startsWith("/api/uploads") && 
-        !["superadmin", "tester", "psikolog"].includes(role)) {
+        !["superadmin", "tester", "psikolog", "client"].includes(role)) {
       return NextResponse.json({ error: "Forbidden: Khusus staf pengawas ujian" }, { status: 403 });
     }
 

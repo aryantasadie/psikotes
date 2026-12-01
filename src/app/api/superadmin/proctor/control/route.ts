@@ -16,6 +16,35 @@ export async function POST(req: Request) {
     const { action, participantId, batchId, pausedTests, pauseMessage, nextTest } = body;
     const authorName = session.user?.name || 'Pengawas';
 
+    // Strict ownership verification for client role before executing any proctor control action
+    if (userRole === 'client') {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      if (batchId !== undefined && batchId !== null && batchId !== '') {
+        const bId = parseInt(String(batchId), 10);
+        if (!isNaN(bId)) {
+          const ownedBatch = await prisma.test.findFirst({
+            where: { id: bId, clientId },
+            select: { id: true }
+          });
+          if (!ownedBatch) {
+            return NextResponse.json({ error: 'Forbidden: Batch bukan milik akun perusahaan Anda' }, { status: 403 });
+          }
+        }
+      }
+      if (participantId !== undefined && participantId !== null && participantId !== '') {
+        const pId = parseInt(String(participantId), 10);
+        if (!isNaN(pId)) {
+          const ownedParticipant = await prisma.testParticipant.findFirst({
+            where: { id: pId, test: { clientId } },
+            select: { id: true }
+          });
+          if (!ownedParticipant) {
+            return NextResponse.json({ error: 'Forbidden: Peserta bukan milik akun perusahaan Anda' }, { status: 403 });
+          }
+        }
+      }
+    }
+
     // 1. STOP SINGLE PARTICIPANT
     if (action === 'stop_participant') {
       const pId = parseInt(String(participantId), 10);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { 
   ArrowLeft, 
@@ -96,6 +97,8 @@ interface BatchGroup {
 }
 
 export default function ProctoringCenterPage() {
+  const pathname = usePathname();
+  const isClient = Boolean(pathname?.startsWith('/client'));
   const { data: session, status: authStatus } = useSession();
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [assignedTests, setAssignedTests] = useState<TestBatch[]>([]);
@@ -137,7 +140,7 @@ export default function ProctoringCenterPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/superadmin/proctor');
+      const res = await fetch(isClient ? '/api/client/proctor-logs' : '/api/superadmin/proctor');
       if (res.ok) {
         const data = await res.json();
         setParticipants(data.participants || []);

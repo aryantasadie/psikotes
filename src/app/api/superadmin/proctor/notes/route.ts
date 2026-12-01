@@ -18,6 +18,10 @@ export async function GET(req: Request) {
     if (participantId) {
       whereClause.participantId = parseInt(participantId, 10);
     }
+    if (userRole === 'client') {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      whereClause.participant = { test: { clientId } };
+    }
 
     const notes = await prisma.securityLog.findMany({
       where: whereClause,
@@ -59,6 +63,17 @@ export async function POST(req: Request) {
     const safeParticipantId = parseInt(String(participantId), 10);
     if (isNaN(safeParticipantId)) {
       return NextResponse.json({ error: 'participantId tidak valid' }, { status: 400 });
+    }
+
+    if (userRole === 'client') {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      const owned = await prisma.testParticipant.findFirst({
+        where: { id: safeParticipantId, test: { clientId } },
+        select: { id: true }
+      });
+      if (!owned) {
+        return NextResponse.json({ error: 'Forbidden: Peserta bukan milik akun perusahaan Anda' }, { status: 403 });
+      }
     }
 
     const authorName = session.user?.name || 'Pengawas';

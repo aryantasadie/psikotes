@@ -13,14 +13,18 @@ export async function GET() {
     }
 
     const userRole = (session.user as any).role;
-    if (!['superadmin', 'tester', 'psikolog'].includes(userRole)) {
+    if (!['superadmin', 'tester', 'psikolog', 'client'].includes(userRole)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const userId = parseInt((session.user as any).id, 10);
+    const userId = parseInt(String((session.user as any).id), 10);
     let whereClause: any = {};
+    const assignedTestsWhere: any = {};
 
-    if (userRole === 'tester' || userRole === 'psikolog') {
+    if (userRole === 'client') {
+      whereClause.test = { clientId: userId };
+      assignedTestsWhere.clientId = userId;
+    } else if (userRole === 'tester' || userRole === 'psikolog') {
       const dbUser = await prisma.user.findUnique({
         where: { id: userId },
         select: { assignedTestIds: true }
@@ -32,20 +36,19 @@ export async function GET() {
           const testIds: number[] = JSON.parse(assignedTestIdsStr);
           if (Array.isArray(testIds) && testIds.length > 0) {
             whereClause.testId = { in: testIds };
+            assignedTestsWhere.id = { in: testIds };
           } else {
             whereClause.testId = -1;
+            assignedTestsWhere.id = -1;
           }
         } catch (e) {
           whereClause.testId = -1;
+          assignedTestsWhere.id = -1;
         }
       } else {
         whereClause.testId = -1;
+        assignedTestsWhere.id = -1;
       }
-    }
-
-    const assignedTestsWhere: any = {};
-    if (whereClause.testId) {
-      assignedTestsWhere.id = whereClause.testId;
     }
 
     const [assignedTests, participants] = await Promise.all([

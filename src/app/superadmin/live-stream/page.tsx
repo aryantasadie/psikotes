@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface LiveStreamItem {
   participantId: number;
@@ -59,6 +60,12 @@ function cleanTestName(name?: string | null): string {
 }
 
 export default function MonitoringPesertaPage() {
+  const pathname = usePathname();
+  const isClient = Boolean(pathname?.startsWith('/client'));
+  const batchesApiUrl = isClient ? '/api/client/live-stream/batches' : '/api/superadmin/schedule/batches';
+  const notesApiUrl = isClient ? '/api/client/live-stream/notes' : '/api/superadmin/proctor/notes';
+  const controlApiUrl = isClient ? '/api/client/live-stream/control' : '/api/superadmin/proctor/control';
+
   const [streamsMap, setStreamsMap] = useState<Map<number, LiveStreamItem>>(new Map());
   const [batches, setBatches] = useState<any[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('all');
@@ -93,8 +100,8 @@ export default function MonitoringPesertaPage() {
   const fetchBatchesAndNotes = async () => {
     try {
       const [batchesRes, notesRes, feedRes] = await Promise.all([
-        fetch('/api/superadmin/schedule/batches'),
-        fetch('/api/superadmin/proctor/notes'),
+        fetch(batchesApiUrl),
+        fetch(notesApiUrl),
         fetch('/api/stream/feed')
       ]);
 
@@ -407,7 +414,7 @@ export default function MonitoringPesertaPage() {
     if (!newNoteText.trim()) return;
     setSavingNote(true);
     try {
-      const res = await fetch('/api/superadmin/proctor/notes', {
+      const res = await fetch(notesApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -437,7 +444,7 @@ export default function MonitoringPesertaPage() {
       return;
     }
     try {
-      const res = await fetch('/api/superadmin/proctor/control', {
+      const res = await fetch(controlApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -466,7 +473,7 @@ export default function MonitoringPesertaPage() {
       return;
     }
     try {
-      const res = await fetch('/api/superadmin/proctor/control', {
+      const res = await fetch(controlApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -498,7 +505,7 @@ export default function MonitoringPesertaPage() {
       // 1-CLICK INSTANT RESUME!
       setProcessingAction(true);
       try {
-        const res = await fetch('/api/superadmin/proctor/control', {
+        const res = await fetch(controlApiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -530,7 +537,7 @@ export default function MonitoringPesertaPage() {
     if (!currentBatch) return;
     setProcessingAction(true);
     try {
-      const res = await fetch('/api/superadmin/proctor/control', {
+      const res = await fetch(controlApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -553,7 +560,7 @@ export default function MonitoringPesertaPage() {
   const handleResumeSingle = async (participantId: number, nextTest?: string) => {
     try {
       const fallbackNext = nextTest || (tableSequence.length > 0 ? tableSequence[0] : undefined);
-      const res = await fetch('/api/superadmin/proctor/control', {
+      const res = await fetch(controlApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -585,7 +592,7 @@ export default function MonitoringPesertaPage() {
         bodyData = { action: 'stop_batch', batchId: batchId || currentBatch?.id };
       }
 
-      const res = await fetch('/api/superadmin/proctor/control', {
+      const res = await fetch(controlApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bodyData)

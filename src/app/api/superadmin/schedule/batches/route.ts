@@ -9,14 +9,16 @@ export async function GET() {
   try {
     const session = await getServerSession(authOptions);
     const userRole = (session?.user as any)?.role;
-    if (!session || !['superadmin', 'tester', 'psikolog'].includes(userRole)) {
+    if (!session || !['superadmin', 'tester', 'psikolog', 'client'].includes(userRole)) {
       return NextResponse.json({ error: 'Unauthorized: Akses ditolak' }, { status: 401 });
     }
 
-    const userId = parseInt((session.user as any).id, 10);
+    const userId = parseInt(String((session.user as any).id), 10);
     let whereClause: any = {};
 
-    if (userRole === 'tester' || userRole === 'psikolog') {
+    if (userRole === 'client') {
+      whereClause.clientId = userId;
+    } else if (userRole === 'tester' || userRole === 'psikolog') {
       const dbUser = await prisma.user.findUnique({
         where: { id: userId },
         select: { assignedTestIds: true }
