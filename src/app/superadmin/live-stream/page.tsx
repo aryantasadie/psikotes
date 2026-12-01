@@ -68,6 +68,8 @@ export default function MonitoringPesertaPage() {
 
   const [streamsMap, setStreamsMap] = useState<Map<number, LiveStreamItem>>(new Map());
   const [batches, setBatches] = useState<any[]>([]);
+  const [sourceTab, setSourceTab] = useState<'internal' | 'client'>('internal');
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('all');
   const [allNotes, setAllNotes] = useState<ProctorNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,7 +112,10 @@ export default function MonitoringPesertaPage() {
         const batchArr = Array.isArray(bData) ? bData : [];
         setBatches(batchArr);
         if (batchArr.length > 0 && selectedBatchId === 'all') {
-          setSelectedBatchId(String(batchArr[0].id));
+          const initialPool = isClient ? batchArr : batchArr.filter((b: any) => !b.isClientCreated);
+          if (initialPool.length > 0) {
+            setSelectedBatchId(String(initialPool[0].id));
+          }
         }
       }
 
@@ -313,11 +318,60 @@ export default function MonitoringPesertaPage() {
     return false;
   };
 
-  // Build unified list of participants strictly isolated by selected batch
+  // Pisahkan batch proyek HR Publik vs sesi mandiri buatan Klien (hanya berlaku di portal Superadmin)
+  const internalBatches = batches.filter(b => !b.isClientCreated);
+  const clientBatches = batches.filter(b => b.isClientCreated);
+
+  const clientGroupsMap = new Map<number, {
+    clientId: number;
+    clientName: string;
+    clientUsername: string | null;
+    totalBatches: number;
+    totalParticipants: number;
+    onlineCount: number;
+    firstBatchId: number;
+  }>();
+
+  clientBatches.forEach(b => {
+    const cId = b.clientId || 0;
+    const batchOnline = (b.participants || []).filter((p: any) => {
+      const st = streamsMap.get(p.id);
+      return isParticipantOnline({ lastActive: st?.lastActive || p.lastActive, status: st?.status || p.status });
+    }).length;
+    const existing = clientGroupsMap.get(cId);
+    if (!existing) {
+      clientGroupsMap.set(cId, {
+        clientId: cId,
+        clientName: b.clientName || 'Klien Mitra',
+        clientUsername: b.clientUsername || null,
+        totalBatches: 1,
+        totalParticipants: (b.participants || []).length,
+        onlineCount: batchOnline,
+        firstBatchId: b.id,
+      });
+    } else {
+      existing.totalBatches += 1;
+      existing.totalParticipants += (b.participants || []).length;
+      existing.onlineCount += batchOnline;
+    }
+  });
+
+  const clientGroups = Array.from(clientGroupsMap.values());
+  const selectedClientObj = selectedClientId !== null ? clientGroupsMap.get(selectedClientId) : null;
+
+  const visibleBatches = isClient
+    ? batches
+    : (sourceTab === 'internal'
+        ? internalBatches
+        : (selectedClientId !== null
+            ? clientBatches.filter(b => (b.clientId || 0) === selectedClientId)
+            : []));
+
+  // Build unified list of participants strictly isolated by visibleBatches & selectedBatchId
   const participantsList: ParticipantEntry[] = [];
   const processedIds = new Set<number>();
 
-  batches.forEach(b => {
+  visibleBatches.forEach(b => {
     if (selectedBatchId !== 'all' && String(b.id) !== selectedBatchId) return;
 
     (b.participants || []).forEach((p: any) => {
@@ -340,7 +394,7 @@ export default function MonitoringPesertaPage() {
         cameraFrameUrl: stream?.cameraFrameUrl || null,
         screenFrameUrl: stream?.screenFrameUrl || null,
         violationCount: stream?.violationCount || 0,
-        lastActive: stream?.lastActive,
+        lastActive: stream?.lastActive || p.lastActive,
         notes: pNotes,
         currentTest: currentActiveTest,
         timerRemaining: timerLeft,
@@ -353,8 +407,8 @@ export default function MonitoringPesertaPage() {
   });
 
   // STRICT ISOLATION:
-  // Only add unmatched streams if viewing 'all' batches, NEVER when a specific batch is selected!
-  if (selectedBatchId === 'all') {
+  // Only add unmatched streams when in Client portal & viewing 'all'
+  if (isClient && selectedBatchId === 'all') {
     streamsMap.forEach((stream, pId) => {
       if (!processedIds.has(pId)) {
         const pNotes = allNotes.filter(n => n.participantId === pId);
@@ -707,7 +761,168 @@ export default function MonitoringPesertaPage() {
         </div>
       </div>
 
+      {/* ── Switch 2 Tab Khusus Superadmin: Proyek HR Publik vs Sesi Mandiri Klien ── */}
+      {!isClient && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab('internal');
+                setSelectedClientId(null);
+                setSelectedBatchId(internalBatches.length > 0 ? String(internalBatches[0].id) : 'all');
+                setSearch('');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                sourceTab === 'internal'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span>Proyek HR Publik</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-mono">
+                {internalBatches.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab('client');
+                setSelectedClientId(null);
+                setSelectedBatchId('all');
+                setSearch('');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                sourceTab === 'client'
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span>Sesi Mandiri Klien</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                sourceTab === 'client' ? 'bg-teal-700 text-white' : 'bg-slate-200/80 text-slate-700'
+              }`}>
+                {clientGroups.length}
+              </span>
+            </button>
+          </div>
+
+          {sourceTab === 'client' && selectedClientObj && (
+            <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-teal-50/70 border border-teal-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedClientId(null);
+                  setSelectedBatchId('all');
+                  setSearch('');
+                }}
+                className="text-xs font-bold text-teal-800 hover:text-teal-950 bg-white px-2.5 py-1 rounded-lg border border-teal-200 cursor-pointer"
+              >
+                ← Kembali ke Daftar Klien
+              </button>
+              <span className="text-xs font-bold text-slate-900">
+                {selectedClientObj.clientName}
+                {selectedClientObj.clientUsername ? ` (@${selectedClientObj.clientUsername})` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── Main Container Card ── */}
+      {!isClient && sourceTab === 'client' && selectedClientId === null ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Daftar Perusahaan Mitra (Sesi Mandiri)</h3>
+              <p className="text-xs text-slate-500 mt-0.5">Pilih perusahaan untuk memantau batch dan peserta yang sedang mengerjakan ujian</p>
+            </div>
+            <input
+              type="text"
+              placeholder="Cari nama perusahaan atau username…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full sm:w-64 px-3.5 py-1.5 border border-slate-200 rounded-xl text-[12px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-400"
+            />
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                  <th className="px-4 py-3">Perusahaan Mitra & Akun</th>
+                  <th className="px-4 py-3 text-center">Total Sesi</th>
+                  <th className="px-4 py-3 text-center">Total Peserta</th>
+                  <th className="px-4 py-3 text-center">Online Sekarang</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {clientGroups.filter(cg => {
+                  const s = search.toLowerCase();
+                  return cg.clientName.toLowerCase().includes(s) || (cg.clientUsername || '').toLowerCase().includes(s);
+                }).length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
+                      Belum ada sesi mandiri yang dibuat oleh klien.
+                    </td>
+                  </tr>
+                ) : (
+                  clientGroups
+                    .filter(cg => {
+                      const s = search.toLowerCase();
+                      return cg.clientName.toLowerCase().includes(s) || (cg.clientUsername || '').toLowerCase().includes(s);
+                    })
+                    .map(cg => (
+                      <tr
+                        key={cg.clientId}
+                        onClick={() => {
+                          setSelectedClientId(cg.clientId);
+                          setSelectedBatchId(String(cg.firstBatchId));
+                          setSearch('');
+                        }}
+                        className="hover:bg-slate-50 transition-colors cursor-pointer"
+                      >
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-col">
+                            <span className="font-bold text-slate-900 text-[13px]">{cg.clientName}</span>
+                            {cg.clientUsername && (
+                              <span className="text-[11px] font-mono text-slate-500">@{cg.clientUsername}</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-center font-bold text-slate-800">{cg.totalBatches} Sesi</td>
+                        <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-800">{cg.totalParticipants}</td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            cg.onlineCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${cg.onlineCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                            {cg.onlineCount} Online
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedClientId(cg.clientId);
+                              setSelectedBatchId(String(cg.firstBatchId));
+                              setSearch('');
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-[11px] cursor-pointer"
+                          >
+                            Pantau Sesi →
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
         {/* Toolbar: Filter Sesi, Filter Online, Cari, & Emergency Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -720,7 +935,7 @@ export default function MonitoringPesertaPage() {
                 className="px-3 py-1.5 border border-slate-200 rounded-xl text-[12px] text-slate-800 bg-white font-medium focus:outline-none focus:border-slate-400"
               >
                 <option value="all">Semua Sesi Ujian</option>
-                {batches.map(b => (
+                {visibleBatches.map(b => (
                   <option key={b.id} value={String(b.id)}>{b.title}</option>
                 ))}
               </select>
@@ -1422,6 +1637,7 @@ export default function MonitoringPesertaPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* ── MODAL: Detail Feed Kamera & Layar ── */}
       {(() => {

@@ -54,8 +54,12 @@ interface Participant {
     title: string;
     sequence?: string | null;
     startDate?: string | null;
+    clientId?: number | null;
+    isClientCreated?: boolean;
     client?: {
+      id?: number;
       name: string;
+      username?: string;
     } | null;
     jobPosition?: {
       name: string;
@@ -88,7 +92,10 @@ interface BatchGroup {
   title: string;
   startDate?: string | null;
   batteryTestStr: string;
+  clientId?: number | null;
   clientName: string;
+  clientUsername?: string | null;
+  isClientCreated: boolean;
   jobPositionName: string;
   totalParticipants: number;
   completedCount: number;
@@ -104,6 +111,8 @@ export default function ProctoringCenterPage() {
   const [assignedTests, setAssignedTests] = useState<TestBatch[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
+  const [sourceTab, setSourceTab] = useState<'internal' | 'client'>('internal');
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   
   // Navigation States
   const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
@@ -178,7 +187,10 @@ export default function ProctoringCenterPage() {
       title,
       startDate,
       batteryTestStr,
+      clientId: (test as any).client?.id ?? (test as any).clientId ?? null,
       clientName,
+      clientUsername: (test as any).client?.username || null,
+      isClientCreated: Boolean((test as any).isClientCreated),
       jobPositionName,
       totalParticipants: 0,
       completedCount: 0,
@@ -208,7 +220,10 @@ export default function ProctoringCenterPage() {
         title,
         startDate,
         batteryTestStr,
+        clientId: testObj.client?.id ?? testObj.clientId ?? null,
         clientName,
+        clientUsername: testObj.client?.username || null,
+        isClientCreated: Boolean(testObj.isClientCreated),
         jobPositionName,
         totalParticipants: 0,
         completedCount: 0,
@@ -236,8 +251,53 @@ export default function ProctoringCenterPage() {
   });
 
   const batchesList = Array.from(batchesMap.values());
+  const internalBatches = batchesList.filter(b => !b.isClientCreated);
+  const clientBatches = batchesList.filter(b => b.isClientCreated);
 
-  const filteredBatches = batchesList.filter(b => {
+  const clientGroupsMap = new Map<number, {
+    clientId: number;
+    clientName: string;
+    clientUsername: string | null;
+    totalBatches: number;
+    totalParticipants: number;
+    violationCount: number;
+  }>();
+
+  clientBatches.forEach(b => {
+    const cId = b.clientId || 0;
+    const existing = clientGroupsMap.get(cId);
+    if (!existing) {
+      clientGroupsMap.set(cId, {
+        clientId: cId,
+        clientName: b.clientName || 'Klien Mitra',
+        clientUsername: b.clientUsername || null,
+        totalBatches: 1,
+        totalParticipants: b.totalParticipants,
+        violationCount: b.violationCount,
+      });
+    } else {
+      existing.totalBatches += 1;
+      existing.totalParticipants += b.totalParticipants;
+      existing.violationCount += b.violationCount;
+    }
+  });
+
+  const clientGroups = Array.from(clientGroupsMap.values());
+  const filteredClientGroups = clientGroups.filter(cg => {
+    const s = search.toLowerCase();
+    return cg.clientName.toLowerCase().includes(s) || (cg.clientUsername || '').toLowerCase().includes(s);
+  });
+  const selectedClientObj = selectedClientId !== null ? clientGroupsMap.get(selectedClientId) : null;
+
+  const activeSourceBatches = isClient
+    ? batchesList
+    : (sourceTab === 'internal'
+        ? internalBatches
+        : (selectedClientId !== null
+            ? clientBatches.filter(b => (b.clientId || 0) === selectedClientId)
+            : []));
+
+  const filteredBatches = activeSourceBatches.filter(b => {
     const s = search.toLowerCase();
     return (
       (b.title || '').toLowerCase().includes(s) ||
@@ -262,6 +322,73 @@ export default function ProctoringCenterPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Switch 2 Tab Khusus Superadmin: Proyek HR Publik vs Sesi Mandiri Klien */}
+      {!isClient && selectedBatchId === null && selectedParticipantId === null && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab('internal');
+                setSelectedClientId(null);
+                setSearch('');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                sourceTab === 'internal'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span>Proyek HR Publik</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-mono">
+                {internalBatches.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab('client');
+                setSelectedClientId(null);
+                setSearch('');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                sourceTab === 'client'
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Sesi Mandiri Klien</span>
+              <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                sourceTab === 'client' ? 'bg-teal-700 text-white' : 'bg-slate-200/80 text-slate-700'
+              }`}>
+                {clientGroups.length}
+              </span>
+            </button>
+          </div>
+
+          {sourceTab === 'client' && selectedClientObj && (
+            <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-teal-50/70 border border-teal-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedClientId(null);
+                  setSearch('');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 hover:text-teal-950 bg-white px-2.5 py-1 rounded-lg border border-teal-200 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Daftar Klien</span>
+              </button>
+              <span className="text-xs font-bold text-slate-900">
+                {selectedClientObj.clientName}
+                {selectedClientObj.clientUsername ? ` (@${selectedClientObj.clientUsername})` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Main Container Card */}
       <Card>
         <CardHeader className="border-b border-slate-100 pb-4">
@@ -526,6 +653,93 @@ export default function ProctoringCenterPage() {
                       </TableRow>
                     );
                   })
+                )}
+              </TableBody>
+            </Table>
+          ) : !isClient && sourceTab === 'client' && selectedClientId === null ? (
+            /* LEVEL 0 (CLIENT TAB): DAFTAR PERUSAHAAN MITRA */
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-50">
+                  <TableHead className="font-bold text-xs uppercase text-slate-500">Perusahaan Mitra & Akun</TableHead>
+                  <TableHead className="font-bold text-xs uppercase text-slate-500 text-center">Total Batch Mandiri</TableHead>
+                  <TableHead className="font-bold text-xs uppercase text-slate-500 text-center">Jumlah Peserta</TableHead>
+                  <TableHead className="font-bold text-xs uppercase text-slate-500 text-center">Status Keamanan</TableHead>
+                  <TableHead className="font-bold text-xs uppercase text-slate-500 text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10 text-slate-400 text-sm">
+                      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-teal-600" />
+                      Memuat daftar klien mandiri...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredClientGroups.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10 text-slate-400 text-sm">
+                      Belum ada sesi mandiri yang dibuat oleh klien.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredClientGroups.map(cg => (
+                    <TableRow
+                      key={cg.clientId}
+                      onClick={() => {
+                        setSelectedClientId(cg.clientId);
+                        setSearch('');
+                      }}
+                      className="hover:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <TableCell className="py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+                            <Building2 className="w-4 h-4" />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-bold text-slate-900">{cg.clientName}</span>
+                            {cg.clientUsername && (
+                              <span className="text-xs font-mono text-slate-500">@{cg.clientUsername}</span>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline" className="text-xs font-bold">{cg.totalBatches} Batch</Badge>
+                      </TableCell>
+                      <TableCell className="text-center text-xs font-bold font-mono text-slate-800">
+                        {cg.totalParticipants}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {cg.violationCount > 0 ? (
+                          <Badge variant="destructive" className="text-xs gap-1">
+                            <ShieldAlert className="w-3 h-3" />
+                            <span>{cg.violationCount} Peringatan</span>
+                          </Badge>
+                        ) : (
+                          <Badge variant="success" className="text-xs gap-1">
+                            <ShieldCheck className="w-3 h-3" />
+                            <span>Aman</span>
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedClientId(cg.clientId);
+                            setSearch('');
+                          }}
+                          className="h-8 px-3 text-xs gap-1 bg-teal-600 hover:bg-teal-700"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Lihat Batch</span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
                 )}
               </TableBody>
             </Table>

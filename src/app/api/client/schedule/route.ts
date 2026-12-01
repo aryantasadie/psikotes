@@ -367,6 +367,7 @@ export async function POST(req: Request) {
         startDate: sessionDate ? new Date(sessionDate) : new Date(),
         sequence: JSON.stringify(finalSequence),
         disableMedia: Boolean(disableMedia),
+        isClientCreated: true,
       }
     });
 

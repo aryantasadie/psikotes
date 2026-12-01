@@ -59,6 +59,7 @@ export async function GET() {
           pausedTests: true,
           isPaused: true,
           disableMedia: true,
+          isClientCreated: true,
           pauseMessage: true,
           jobPosition: {
             select: { id: true, name: true }
@@ -149,6 +150,8 @@ export async function GET() {
         jobPositionName: b.jobPosition?.name || '-',
         clientId: b.clientId,
         clientName: b.client?.name || 'Umum / Internal',
+        clientUsername: b.client?.username || null,
+        isClientCreated: Boolean(b.isClientCreated),
         assignedTesters,
         assignedTesterId: assignedTesterObjs.length > 0 ? assignedTesterObjs[0].id : null,
         assignedPsikologs,

@@ -77,6 +77,7 @@ model Test {
   pauseMessage     String?  // Optional custom message shown during emergency pause
   isPaused         Boolean  @default(false) // Emergency pause status for entire batch
   disableMedia     Boolean? @default(false) // Nonaktifkan Kamera & ShareScreen untuk mode ringan
+  isClientCreated  Boolean  @default(false) // true jika sesi dibuat mandiri oleh Klien melalui Portal Klien (SaaS)
   startDate        DateTime?
   endDate          DateTime?
   clientId         Int?

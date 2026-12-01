@@ -108,6 +108,7 @@ export async function GET(req: Request) {
                   title: true,
                   sequence: true,
                   startDate: true,
+                  isClientCreated: true,
                   jobPosition: { select: { id: true, name: true } },
                   client: { select: { id: true, name: true, username: true, email: true, role: true } }
                 },
