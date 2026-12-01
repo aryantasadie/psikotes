@@ -11,6 +11,7 @@ import {
   Loader2, 
   Users, 
   Eye, 
+  EyeOff,
   Calendar, 
   AlertCircle, 
   FileCheck2, 
@@ -141,6 +142,11 @@ export default function ClientSchedulePage() {
 
   // Detail Batch Modal
   const [selectedBatchModal, setSelectedBatchModal] = useState<ClientBatch | null>(null);
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<number, boolean>>({});
+
+  const togglePasswordVisibility = (participantId: number) => {
+    setVisiblePasswords(prev => ({ ...prev, [participantId]: !prev[participantId] }));
+  };
 
   const fetchData = async () => {
     try {
@@ -321,8 +327,8 @@ export default function ClientSchedulePage() {
 
   const handleCopyBatchExcel = (batch: ClientBatch) => {
     const header = 'No\tNama\tUsername\tPassword\tStatus\n';
-    const rows = batch.participants.map((acc, i) => 
-      `${i + 1}\t${acc.name}\t${acc.username}\t${acc.password}\t${acc.status}`
+    const rows = batch.participants.map((acc: any, i) => 
+      `${i + 1}\t${acc.name}\t${acc.username}\t${acc.password || acc.plainPassword || '-'}\t${acc.status}`
     ).join('\n');
     navigator.clipboard.writeText(header + rows);
     alert(`Berhasil menyalin kredensial ${batch.participants.length} akun ke Excel!`);
@@ -330,8 +336,8 @@ export default function ClientSchedulePage() {
 
   const handleCopyBatchFormatted = (batch: ClientBatch) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const text = batch.participants.map((acc) => 
-      `Nama: ${acc.name}\nUsername: ${acc.username}\nPassword: ${acc.password}\nLink Portal Ujian: ${origin}`
+    const text = batch.participants.map((acc: any) => 
+      `Nama: ${acc.name}\nUsername: ${acc.username}\nPassword: ${acc.password || acc.plainPassword || '-'}\nLink Portal Ujian: ${origin}`
     ).join('\n\n------------------------------\n\n');
     navigator.clipboard.writeText(text);
     alert(`Berhasil menyalin format pesan untuk ${batch.participants.length} kandidat!`);
@@ -1175,7 +1181,15 @@ export default function ClientSchedulePage() {
       </Dialog>
 
       {/* Modal Detail Akun Batch */}
-      <Dialog open={!!selectedBatchModal} onOpenChange={(open) => !open && setSelectedBatchModal(null)}>
+      <Dialog
+        open={!!selectedBatchModal}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedBatchModal(null);
+            setVisiblePasswords({});
+          }
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center justify-between gap-4">
@@ -1224,9 +1238,25 @@ export default function ClientSchedulePage() {
                       </code>
                     </TableCell>
                     <TableCell>
-                      <code className="text-xs font-mono bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-bold">
-                        {p.password}
-                      </code>
+                      {(() => {
+                        const pwd = p.password || (p as any).plainPassword || '-';
+                        const isVisible = Boolean(visiblePasswords[p.id]);
+                        return (
+                          <div className="inline-flex items-center gap-1.5">
+                            <code className="text-xs font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold min-w-[78px] text-center">
+                              {isVisible ? pwd : '••••••••'}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => togglePasswordVisibility(p.id)}
+                              className="p-1 rounded-md text-slate-500 hover:text-teal-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                              title={isVisible ? 'Sembunyikan password' : 'Lihat password'}
+                            >
+                              {isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge 

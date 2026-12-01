@@ -139,7 +139,8 @@ export async function GET() {
         name: p.user.name,
         username: p.user.username,
         status: p.status,
-        plainPassword: p.plainPassword
+        password: p.plainPassword || '-',
+        plainPassword: p.plainPassword || '-'
       }))
     }));
 
