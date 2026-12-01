@@ -286,62 +286,61 @@ export default function TesteeSession() {
   // Untuk tes pertama (isFirstTest), lock layar jeda berlangsung langsung di halaman tes (page WPT)!
   if (isPaused && !isFirstTest) {
     return (
-      <div style={{ minHeight: '100dvh', background: '#0F172A', padding: '16px', fontFamily: '"Inter", sans-serif', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-        <div style={{ maxWidth: '520px', width: '100%', margin: 'auto', background: '#1E293B', padding: '32px 24px', borderRadius: '20px', border: '1px solid #334155', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', textAlign: 'center', color: '#F8FAFC' }}>
+      <div style={{ minHeight: '100dvh', background: '#F8FAFC', padding: '20px 16px', fontFamily: '"Inter", sans-serif', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+        <div style={{ maxWidth: '460px', width: '100%', margin: 'auto', background: '#FFFFFF', padding: '32px 26px', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)', textAlign: 'center' }}>
           
-          {/* Vertical gray JEDA badge icon */}
-          <div style={{ 
-            width: '60px', 
-            height: '60px', 
-            background: '#334155', 
-            color: '#F8FAFC', 
-            borderRadius: '16px', 
-            display: 'flex', 
-            flexDirection: 'column',
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            fontSize: '10px', 
-            fontWeight: 900, 
-            letterSpacing: '2px',
-            margin: '0 auto 16px',
-            border: '2px solid #475569',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
+          {/* Simple clean pause icon */}
+          <div style={{
+            width: '52px',
+            height: '52px',
+            background: '#F0FDFA',
+            color: '#0D9488',
+            borderRadius: '14px',
+            border: '1px solid #CCFBF1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 16px'
           }}>
-            <span>J</span>
-            <span>E</span>
-            <span>D</span>
-            <span>A</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
           </div>
-          
-          <span style={{ display: 'inline-block', background: '#0284C7', color: '#FFFFFF', padding: '4px 12px', borderRadius: '20px', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
-            {completedTests.length === 0 ? '☕ Ruang Tunggu Ujian' : '☕ Jeda Istirahat Antar Tes'}
-          </span>
 
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#FFFFFF', margin: '0 0 10px' }}>
-            {completedTests.length === 0 ? 'Menunggu Arahan Pengawas' : 'Sesi Sedang Dijeda Pengawas'}
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#0D9488', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
+            {completedTests.length === 0 ? 'Ruang Tunggu Ujian' : 'Jeda Antar Tes'}
+          </div>
+
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0F172A', margin: '0 0 8px' }}>
+            {completedTests.length === 0 ? 'Menunggu Arahan Pengawas' : 'Sesi Sedang Dijeda'}
           </h2>
 
-          <p style={{ fontSize: '0.88rem', color: '#94A3B8', margin: '0 0 20px', lineHeight: 1.5 }}>
-            {pausedMessage || (completedTests.length === 0 
-              ? 'Data diri Anda telah tersimpan dengan baik. Pengawas akan segera membuka akses ke modul ujian pertama. Harap tetap di halaman ini.' 
-              : 'Silakan istirahat sejenak. Seluruh jawaban dari subtes sebelumnya telah tersimpan dengan aman. Pengawas akan segera membuka akses ke modul ujian berikutnya.')}
+          <p style={{ fontSize: '0.88rem', color: '#64748B', margin: '0 0 22px', lineHeight: 1.6 }}>
+            {pausedMessage || (completedTests.length === 0
+              ? 'Data diri Anda telah tersimpan. Pengawas akan segera membuka akses ke modul ujian pertama. Harap tetap di halaman ini.'
+              : 'Silakan istirahat sejenak. Jawaban dari subtes sebelumnya sudah tersimpan dengan aman. Pengawas akan segera membuka modul berikutnya.')}
           </p>
 
           {nextTest && (
-            <div style={{ background: '#0F172A', border: '1px solid #334155', borderRadius: '14px', padding: '16px 18px', marginBottom: '20px', textAlign: 'left' }}>
-              <div style={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Modul Tes Berikutnya
+            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 16px', marginBottom: '18px', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>
+                  Modul Berikutnya
+                </div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>
+                  {nextTest}
+                </div>
               </div>
-              <div style={{ fontSize: '17px', fontWeight: 800, color: '#38BDF8', marginTop: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span>{nextTest}</span>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#10B981', background: '#064E3B', padding: '3px 9px', borderRadius: '10px' }}>Siap Dimulai</span>
-              </div>
+              <span style={{ fontSize: '11px', fontWeight: 600, color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '4px 10px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                Siap Dimulai
+              </span>
             </div>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '11.5px', color: '#CBD5E1', padding: '10px 14px', background: '#334155', borderRadius: '10px', lineHeight: 1.4 }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', display: 'inline-block', flexShrink: 0, animation: 'pulse 1.5s infinite' }} />
-            <span>Menunggu arahan pengawas... Halaman akan otomatis terbuka begitu sesi dilanjutkan.</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '12px', color: '#475569', padding: '10px 14px', background: '#F1F5F9', borderRadius: '10px', lineHeight: 1.4 }}>
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0D9488', display: 'inline-block', flexShrink: 0, animation: 'pulse 1.5s infinite' }} />
+            <span>Menunggu pengawas melanjutkan sesi. Halaman akan terbuka otomatis.</span>
           </div>
         </div>
       </div>
