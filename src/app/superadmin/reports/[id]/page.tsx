@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, usePathname } from 'next/navigation';
 import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores } from '@/lib/psychographScoring';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -342,13 +342,15 @@ export const checkAnswerMatch = (userAns: any, correctKey: any, testType?: strin
 export default function ReportDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session } = useSession();
   const id = params.id as string;
   
   const role = (session?.user as any)?.role;
-  const isClient = role === 'client';
+  const isClient = role === 'client' || Boolean(pathname?.startsWith('/client'));
   const isReadOnly = role === 'tester' || isClient;
-  const canViewAnswerKeys = role === 'superadmin';
+  const canViewAnswerKeys = role === 'superadmin' && !isClient;
+  const reportApiBase = isClient ? '/api/client/reports' : '/api/superadmin/reports';
   
   const [participant, setParticipant] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -362,7 +364,7 @@ export default function ReportDetailPage() {
   );
 
   useEffect(() => {
-    fetch(`/api/superadmin/reports/${id}`)
+    fetch(`${reportApiBase}/${id}`)
       .then(res => res.json())
       .then(data => {
         setParticipant(data);
@@ -372,7 +374,7 @@ export default function ReportDetailPage() {
             data.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
             (!data.test?.jobPositionId && !data.test?.psychographPresetId);
           if (seq.length > 0) {
-            setSelectedTest(role === 'client' && isSingle ? seq[0] : 'Psikogram');
+            setSelectedTest(isClient && isSingle ? seq[0] : 'Psikogram');
           }
         }
         setLoading(false);
@@ -381,7 +383,7 @@ export default function ReportDetailPage() {
         console.error(err);
         setLoading(false);
       });
-  }, [id, role]);
+  }, [id, reportApiBase, isClient]);
 
   useEffect(() => {
     if (!selectedTest || selectedTest === 'Psikogram' || selectedTest === 'Proctoring') {
@@ -913,7 +915,7 @@ export default function ReportDetailPage() {
       setBundlingDetails([...items]);
 
       try {
-        const docxRes = await fetch(`/api/superadmin/reports/${id}/export-docx`);
+        const docxRes = await fetch(`${reportApiBase}/${id}/export-docx`);
         if (docxRes.ok) {
           const docxBlob = await docxRes.blob();
           zip.file(`01_Laporan_Psikogram_${cleanCandidate}.docx`, docxBlob);
@@ -962,13 +964,31 @@ export default function ReportDetailPage() {
           setSelectedTest(testName);
 
           const normType = testName === 'PAPI KOSTICK' ? 'PAPI_KOSTICK' : testName;
-          try {
-            const qRes = await fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normType)}`);
-            const qData = await qRes.json();
-            if (qData?.questions) {
-              setQuestions(qData.questions.sort((a: any, b: any) => a.id - b.id));
-            }
-          } catch (e) {}
+          if (isClient) {
+            const shells: any[] = Array.isArray(participant?.questionShells) ? participant.questionShells : [];
+            const filtered = shells.filter((q: any) => {
+              const t = q.testType || '';
+              if (normType === 'POWER' || normType === 'POWER LEADER' || normType === 'POWER_LEADER') {
+                return ['POWER', 'POWER LEADER', 'POWER_LEADER'].includes(t);
+              }
+              if (normType === 'PAPI' || normType === 'PAPI_KOSTICK' || normType === 'PAPI KOSTICK') {
+                return ['PAPI', 'PAPI_KOSTICK', 'PAPI KOSTICK'].includes(t);
+              }
+              if (normType === 'IST') return t.startsWith('IST');
+              if (normType === 'CFIT') return t.startsWith('CFIT');
+              if (normType === 'TIKI') return t.startsWith('TIKI');
+              return t === normType;
+            });
+            setQuestions(filtered.sort((a: any, b: any) => a.id - b.id));
+          } else {
+            try {
+              const qRes = await fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normType)}`);
+              const qData = await qRes.json();
+              if (qData?.questions) {
+                setQuestions(qData.questions.sort((a: any, b: any) => a.id - b.id));
+              }
+            } catch (e) {}
+          }
 
           for (let retry = 0; retry < 6; retry++) {
             await new Promise(r => setTimeout(r, 200));
@@ -2254,7 +2274,7 @@ export default function ReportDetailPage() {
                                     </button>
 
                                     <a
-                                        href={`/api/superadmin/reports/${id}/export-docx`}
+                                        href={`${reportApiBase}/${id}/export-docx`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         download={`Laporan_Psikotes_${(participant.user?.name || 'Kandidat').replace(/\s+/g, '_')}.docx`}

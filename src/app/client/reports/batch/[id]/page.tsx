@@ -31,7 +31,7 @@ export default function ClientBatchParticipantsReportPage() {
     if (!id) return;
     setLoading(true);
     setErrorMsg('');
-    fetch(`/api/superadmin/reports/batch/${id}`)
+    fetch(`/api/client/reports/batch/${id}`)
       .then(async res => {
         const data = await res.json();
         if (!res.ok) {

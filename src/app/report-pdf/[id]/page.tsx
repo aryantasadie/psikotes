@@ -36,10 +36,13 @@ export default function ReportPdfPage() {
   }, [session, status, router, id]);
 
   useEffect(() => {
-    fetch(`/api/superadmin/reports/${id}`)
+    if (status !== 'authenticated') return;
+    const userRole = (session?.user as any)?.role;
+    const apiPath = userRole === 'client' ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`;
+    fetch(apiPath)
       .then(res => res.json())
       .then(data => setParticipant(data));
-  }, [id]);
+  }, [id, status, session]);
 
   if (!participant) return <div style={{ padding: '2rem', textAlign: 'center', color: '#64748B' }}>Memuat dokumen cetak...</div>;
 
