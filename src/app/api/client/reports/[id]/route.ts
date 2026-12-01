@@ -1,1 +1,1 @@
-export { GET } from '@/app/api/superadmin/reports/[id]/route';
+export { GET, PUT } from '@/app/api/superadmin/reports/[id]/route';

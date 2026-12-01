@@ -132,12 +132,27 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     }
 
     const userRole = (session.user as any).role;
-    if (!['superadmin', 'psikolog'].includes(userRole)) {
-      return NextResponse.json({ error: 'Forbidden: Hanya Superadmin dan Psikolog yang dapat menyimpan evaluasi.' }, { status: 403 });
+    if (!['superadmin', 'psikolog', 'client'].includes(userRole)) {
+      return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki izin untuk menyimpan evaluasi.' }, { status: 403 });
     }
 
     const params = await context.params;
     const participantId = parseInt(params.id);
+
+    // Strict ownership verification for client role: ONLY allowed to edit participants from their own company batches
+    if (userRole === 'client') {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      const ownedParticipant = await prisma.testParticipant.findUnique({
+        where: { id: participantId },
+        select: { id: true, test: { select: { clientId: true } } }
+      });
+      if (!ownedParticipant) {
+        return NextResponse.json({ error: 'Participant not found' }, { status: 404 });
+      }
+      if (isNaN(clientId) || ownedParticipant.test?.clientId !== clientId) {
+        return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki akses ke akun selain milik perusahaan Anda.' }, { status: 403 });
+      }
+    }
 
     if (userRole === 'psikolog') {
       const participant = await prisma.testParticipant.findUnique({

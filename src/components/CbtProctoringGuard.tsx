@@ -735,7 +735,7 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
 
     // Check active timer
     let timerRemaining: number | null = null;
-    const savedTimer = localStorage.getItem('cbt_active_timer_left');
+    const savedTimer = activeTestName ? localStorage.getItem('cbt_active_timer_left') : null;
     if (savedTimer !== null) {
       const parsedTimer = parseInt(savedTimer, 10);
       if (!isNaN(parsedTimer) && parsedTimer >= 0) {
@@ -944,7 +944,7 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
 
         // Determine timer remaining
         let timerRemaining: number | null = null;
-        const savedTimer = localStorage.getItem('cbt_active_timer_left');
+        const savedTimer = activeTestName ? localStorage.getItem('cbt_active_timer_left') : null;
         if (savedTimer !== null) {
           const parsedTimer = parseInt(savedTimer, 10);
           if (!isNaN(parsedTimer) && parsedTimer >= 0) {
@@ -976,7 +976,7 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
             currentTestName: activeTestName,
             timerRemaining,
             completedTests,
-            status: isStopped ? 'stopped' : 'in_progress',
+            status: isStopped ? 'stopped' : (!activeTestName && !(typeof window !== 'undefined' && (sessionStorage.getItem('testee_name') || localStorage.getItem('testee_name'))) ? 'pending' : 'in_progress'),
             isPaused: isPaused
           })
         });

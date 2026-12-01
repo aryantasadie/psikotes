@@ -42,7 +42,7 @@ export default function TesteeSession() {
             const keysToRemove = [];
             for (let i = 0; i < localStorage.length; i++) {
               const key = localStorage.key(i);
-              if (key && (key.startsWith('test_completed_') || key.endsWith('Result') || key.startsWith('testee_') || key.startsWith('test_draft_') || key.startsWith('kraepelin_draft_') || key.startsWith('test_timer_left_') || key === 'cbt_consent_granted')) {
+              if (key && (key.startsWith('test_completed_') || key.endsWith('Result') || key.startsWith('testee_') || key.startsWith('test_draft_') || key.startsWith('kraepelin_draft_') || key.startsWith('test_timer_left_') || key === 'cbt_consent_granted' || key === 'cbt_active_timer_left' || key === 'cbt_active_test')) {
                 keysToRemove.push(key);
               }
             }
@@ -113,6 +113,8 @@ export default function TesteeSession() {
           localStorage.removeItem('testee_name');
           localStorage.removeItem('testee_age');
           localStorage.removeItem('testee_dob');
+          localStorage.removeItem('cbt_active_timer_left');
+          localStorage.removeItem('cbt_active_test');
           setOnboardingStage(1); // WAJIB input nama lengkap & tanggal lahir di form
         }
         

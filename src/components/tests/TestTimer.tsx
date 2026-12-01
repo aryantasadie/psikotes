@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
 interface TestTimerProps {
   durationSeconds: number;
@@ -33,8 +33,11 @@ export default function TestTimer({
     return durationSeconds;
   });
 
-  const [isExpired, setIsExpired] = useState(false);
+  const isExpiredRef = useRef(false);
+  const onTimeUpRef = useRef(onTimeUp);
+  onTimeUpRef.current = onTimeUp;
 
+  // Initialize timeLeft when testName / durationSeconds changes
   useEffect(() => {
     let initialLeft = durationSeconds;
     if (timerStorageKey && typeof window !== 'undefined') {
@@ -47,28 +50,31 @@ export default function TestTimer({
       }
     }
     setTimeLeft(initialLeft);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('cbt_active_timer_left', String(initialLeft));
-      if (testName) localStorage.setItem('cbt_active_test', testName);
-    }
-    setIsExpired(false);
-  }, [durationSeconds, timerStorageKey, testName]);
+    isExpiredRef.current = false;
 
+    if (typeof window !== 'undefined') {
+      if (isActive) {
+        localStorage.setItem('cbt_active_timer_left', String(initialLeft));
+        if (testName) localStorage.setItem('cbt_active_test', testName);
+      } else {
+        localStorage.removeItem('cbt_active_timer_left');
+      }
+    }
+  }, [durationSeconds, timerStorageKey, testName, isActive]);
+
+  // Clean up active timer indicator when unmounting this test
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('cbt_active_timer_left');
+        localStorage.removeItem('cbt_active_test');
+      }
+    };
+  }, []);
+
+  // Stable 1-second interval (never recreated on every tick)
   useEffect(() => {
     if (!isActive) return;
-
-    if (timeLeft <= 0) {
-      if (!isExpired) {
-        setIsExpired(true);
-        if (timerStorageKey && typeof window !== 'undefined') {
-          localStorage.removeItem(timerStorageKey);
-        }
-        if (autoSubmit && onTimeUp) {
-          onTimeUp();
-        }
-      }
-      return;
-    }
 
     const interval = setInterval(() => {
       // Freeze countdown if test is paused or stopped by proctor
@@ -81,38 +87,41 @@ export default function TestTimer({
       }
 
       setTimeLeft(prev => {
+        if (prev <= 0) {
+          clearInterval(interval);
+          return 0;
+        }
+
         const next = prev - 1;
-        if (timerStorageKey && typeof window !== 'undefined') {
+        if (typeof window !== 'undefined') {
           if (next > 0) {
-            localStorage.setItem(timerStorageKey, String(next));
+            if (timerStorageKey) localStorage.setItem(timerStorageKey, String(next));
             localStorage.setItem('cbt_active_timer_left', String(next));
             if (testName) localStorage.setItem('cbt_active_test', testName);
           } else {
-            localStorage.removeItem(timerStorageKey);
+            if (timerStorageKey) localStorage.removeItem(timerStorageKey);
             localStorage.removeItem('cbt_active_timer_left');
             localStorage.removeItem('cbt_active_test');
           }
         }
+
         if (next <= 0) {
           clearInterval(interval);
-          if (!isExpired) {
-            setIsExpired(true);
-            if (typeof window !== 'undefined') {
-              localStorage.removeItem('cbt_active_timer_left');
-              localStorage.removeItem('cbt_active_test');
-            }
-            if (autoSubmit && onTimeUp) {
-              onTimeUp();
+          if (!isExpiredRef.current) {
+            isExpiredRef.current = true;
+            if (autoSubmit && onTimeUpRef.current) {
+              setTimeout(() => onTimeUpRef.current?.(), 0);
             }
           }
           return 0;
         }
+
         return next;
       });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isActive, timeLeft, isExpired, autoSubmit, onTimeUp, timerStorageKey, testName]);
+  }, [isActive, autoSubmit, timerStorageKey, testName]);
 
   // Timer runs silently in background (UI hidden per requirement)
   return null;

@@ -348,7 +348,7 @@ export default function ReportDetailPage() {
   
   const role = (session?.user as any)?.role;
   const isClient = role === 'client' || Boolean(pathname?.startsWith('/client'));
-  const isReadOnly = role === 'tester' || isClient;
+  const isReadOnly = role === 'tester';
   const canViewAnswerKeys = role === 'superadmin';
   
   const [participant, setParticipant] = useState<any>(null);
@@ -1306,7 +1306,7 @@ export default function ReportDetailPage() {
 
     // Auto-save modified scores to database immediately
     try {
-      await fetch(`/api/superadmin/reports/${id}`, {
+      await fetch(isClient ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1332,7 +1332,7 @@ export default function ReportDetailPage() {
     setSavingReview(true);
     setSaveMessage('');
     try {
-      const res = await fetch(`/api/superadmin/reports/${id}`, {
+      const res = await fetch(isClient ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2303,7 +2303,18 @@ export default function ReportDetailPage() {
                             )}
                         </div>
                         
-                        {!isReadOnly && (
+                        {isClient && (
+                          <button
+                            type="button"
+                            onClick={() => handleSaveReview(reviewStatus || 'DRAFT')}
+                            disabled={savingReview}
+                            style={{ background: '#0D9488', color: 'white', padding: '10px 20px', borderRadius: '8px', border: 'none', fontWeight: 700, cursor: savingReview ? 'wait' : 'pointer', fontSize: '14px' }}
+                          >
+                            {savingReview ? 'Menyimpan...' : 'Simpan Perubahan'}
+                          </button>
+                        )}
+
+                        {!isClient && !isReadOnly && (
                           <>
                             {/* Tombol Simpan Draft */}
                             <button 

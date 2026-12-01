@@ -138,6 +138,42 @@ export default function MonitoringPesertaPage() {
     }
   };
 
+  // Helper penggabungan stream yang mencegah timer loncat naik (monotonic per modul tes)
+  const mergeStreamUpdate = (existing: LiveStreamItem | undefined, item: LiveStreamItem): LiveStreamItem => {
+    const incomingTest = item.currentTestName !== undefined ? item.currentTestName : existing?.currentTestName;
+    const isSameTest =
+      Boolean(existing?.currentTestName) &&
+      Boolean(incomingTest) &&
+      cleanTestName(existing?.currentTestName) === cleanTestName(incomingTest);
+
+    let nextTimer: number | null | undefined = item.timerRemaining;
+    if (!incomingTest || item.status === 'pending' || item.status === 'completed' || item.status === 'stopped') {
+      // Peserta belum masuk soal tes (masih isi nama/consent) atau sudah selesai -> tidak ada timer aktif
+      nextTimer = null;
+    } else if (item.timerRemaining === undefined) {
+      nextTimer = existing?.timerRemaining;
+    } else if (
+      isSameTest &&
+      typeof existing?.timerRemaining === 'number' &&
+      typeof item.timerRemaining === 'number'
+    ) {
+      // Cegah timer tiba-tiba bertambah akibat paket SSE/polling yang terlambat (out-of-order)
+      nextTimer = Math.min(existing.timerRemaining, item.timerRemaining);
+    }
+
+    return {
+      ...existing,
+      ...item,
+      cameraFrameUrl: item.cameraFrameUrl || existing?.cameraFrameUrl || null,
+      screenFrameUrl: item.screenFrameUrl || existing?.screenFrameUrl || null,
+      currentTestName: incomingTest,
+      timerRemaining: nextTimer,
+      completedTests: item.completedTests || existing?.completedTests,
+      status: item.status || existing?.status,
+      isPaused: item.isPaused !== undefined ? item.isPaused : existing?.isPaused,
+    };
+  };
+
   useEffect(() => {
     fetchBatchesAndNotes();
 
@@ -152,17 +188,7 @@ export default function MonitoringPesertaPage() {
               const newMap = new Map(prev);
               data.streams.forEach((item: LiveStreamItem) => {
                 const existing = newMap.get(item.participantId);
-                newMap.set(item.participantId, {
-                  ...existing,
-                  ...item,
-                  cameraFrameUrl: item.cameraFrameUrl || existing?.cameraFrameUrl || null,
-                  screenFrameUrl: item.screenFrameUrl || existing?.screenFrameUrl || null,
-                  currentTestName: item.currentTestName || existing?.currentTestName,
-                  timerRemaining: item.timerRemaining !== undefined ? item.timerRemaining : existing?.timerRemaining,
-                  completedTests: item.completedTests || existing?.completedTests,
-                  status: item.status || existing?.status,
-                  isPaused: item.isPaused !== undefined ? item.isPaused : existing?.isPaused,
-                });
+                newMap.set(item.participantId, mergeStreamUpdate(existing, item));
               });
               return newMap;
             });
@@ -194,7 +220,8 @@ export default function MonitoringPesertaPage() {
             setStreamsMap((prev) => {
               const newMap = new Map(prev);
               data.streams.forEach((item: LiveStreamItem) => {
-                newMap.set(item.participantId, item);
+                const existing = newMap.get(item.participantId);
+                newMap.set(item.participantId, mergeStreamUpdate(existing, item));
               });
               return newMap;
             });
@@ -203,17 +230,7 @@ export default function MonitoringPesertaPage() {
               const newMap = new Map(prev);
               data.streams.forEach((item: LiveStreamItem) => {
                 const existing = newMap.get(item.participantId);
-                newMap.set(item.participantId, {
-                  ...existing,
-                  ...item,
-                  cameraFrameUrl: item.cameraFrameUrl || existing?.cameraFrameUrl || null,
-                  screenFrameUrl: item.screenFrameUrl || existing?.screenFrameUrl || null,
-                  currentTestName: item.currentTestName || existing?.currentTestName,
-                  timerRemaining: item.timerRemaining !== undefined ? item.timerRemaining : existing?.timerRemaining,
-                  completedTests: item.completedTests || existing?.completedTests,
-                  status: item.status || existing?.status,
-                  isPaused: item.isPaused !== undefined ? item.isPaused : existing?.isPaused,
-                });
+                newMap.set(item.participantId, mergeStreamUpdate(existing, item));
               });
               return newMap;
             });
@@ -222,17 +239,7 @@ export default function MonitoringPesertaPage() {
             setStreamsMap((prev) => {
               const newMap = new Map(prev);
               const existing = newMap.get(item.participantId);
-              newMap.set(item.participantId, {
-                ...existing,
-                ...item,
-                cameraFrameUrl: item.cameraFrameUrl || existing?.cameraFrameUrl || null,
-                screenFrameUrl: item.screenFrameUrl || existing?.screenFrameUrl || null,
-                currentTestName: item.currentTestName || existing?.currentTestName,
-                timerRemaining: item.timerRemaining !== undefined ? item.timerRemaining : existing?.timerRemaining,
-                completedTests: item.completedTests || existing?.completedTests,
-                status: item.status || existing?.status,
-                isPaused: item.isPaused !== undefined ? item.isPaused : existing?.isPaused,
-              });
+              newMap.set(item.participantId, mergeStreamUpdate(existing, item));
               return newMap;
             });
           }
@@ -265,20 +272,19 @@ export default function MonitoringPesertaPage() {
           // Strictly verify that candidate is actively streaming/online right now
           const isOnline = Boolean(
             stream.lastActive && (now - stream.lastActive <= 25000) &&
+            stream.status !== 'pending' &&
             stream.status !== 'completed' &&
             stream.status !== 'stopped' &&
             stream.status !== 'offline'
           );
 
-          // ONLY tick down if candidate is actively online, not paused, not stopped, not completed
+          // ONLY tick down if candidate is actively inside a test, online, and not paused/stopped
           if (
             isOnline &&
+            Boolean(stream.currentTestName) &&
             typeof stream.timerRemaining === 'number' &&
             stream.timerRemaining > 0 &&
-            !stream.isPaused &&
-            stream.status !== 'stopped' &&
-            stream.status !== 'completed' &&
-            stream.status !== 'offline'
+            !stream.isPaused
           ) {
             newMap.set(pId, { ...stream, timerRemaining: stream.timerRemaining - 1 });
             changed = true;
