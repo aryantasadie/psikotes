@@ -388,56 +388,55 @@ export default function PsychographPrintableDocument({
           </div>
         </div>
 
-        {/* 1. Rekomendasi Box (Clean Corporate Executive) */}
-        <div style={{ marginBottom: '15px' }}>
-          <div style={{ fontSize: '9.5px', fontWeight: 800, color: '#0F172A', letterSpacing: '0.03em', marginBottom: '6px' }}>
+        {/* 1. Rekomendasi Box (Clean Monochrome Executive) */}
+        <div style={{ marginBottom: '15px', border: '1px solid #CBD5E1', borderRadius: '4px', overflow: 'hidden' }}>
+          <div style={{ background: '#0F172A', color: '#FFFFFF', padding: '6px 10px', fontSize: '9.5px', fontWeight: 800, letterSpacing: '0.03em' }}>
             I. KESIMPULAN REKOMENDASI JABATAN
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: '#FFFFFF' }}>
             {/* DISARANKAN */}
             <div style={{ 
-              padding: '11px 10px', 
-              borderRadius: '4px',
-              border: recommendation === 'DISARANKAN' ? '1.5px solid #0F172A' : '1px solid #CBD5E1', 
+              padding: '12px 10px', 
+              borderRight: '1px solid #CBD5E1',
               background: '#FFFFFF',
-              textAlign: 'center'
+              textAlign: 'center',
+              color: '#000000'
             }}>
-              <div style={{ fontSize: '11px', fontWeight: recommendation === 'DISARANKAN' ? 800 : 600, color: recommendation === 'DISARANKAN' ? '#0F172A' : '#94A3B8' }}>
-                {recommendation === 'DISARANKAN' ? '✔ DISARANKAN' : 'DISARANKAN'}
+              <div style={{ fontSize: '11px', fontWeight: recommendation === 'DISARANKAN' ? 700 : 400, color: '#000000' }}>
+                {recommendation === 'DISARANKAN' ? '[ ✓ ] DISARANKAN' : '[ __ ] DISARANKAN'}
               </div>
-              <div style={{ fontSize: '8.5px', color: recommendation === 'DISARANKAN' ? '#475569' : '#94A3B8', marginTop: '3px', lineHeight: '1.3' }}>
+              <div style={{ fontSize: '8.5px', fontWeight: recommendation === 'DISARANKAN' ? 700 : 400, color: '#000000', marginTop: '4px', lineHeight: '1.35' }}>
                 Memenuhi seluruh kompetensi psikologis yang dipersyaratkan.
               </div>
             </div>
 
             {/* DIPERTIMBANGKAN */}
             <div style={{ 
-              padding: '11px 10px', 
-              borderRadius: '4px',
-              border: recommendation === 'DIPERTIMBANGKAN' ? '1.5px solid #0F172A' : '1px solid #CBD5E1', 
+              padding: '12px 10px', 
+              borderRight: '1px solid #CBD5E1',
               background: '#FFFFFF',
-              textAlign: 'center'
+              textAlign: 'center',
+              color: '#000000'
             }}>
-              <div style={{ fontSize: '11px', fontWeight: recommendation === 'DIPERTIMBANGKAN' ? 800 : 600, color: recommendation === 'DIPERTIMBANGKAN' ? '#0F172A' : '#94A3B8' }}>
-                {recommendation === 'DIPERTIMBANGKAN' ? '✔ DIPERTIMBANGKAN' : 'DIPERTIMBANGKAN'}
+              <div style={{ fontSize: '11px', fontWeight: recommendation === 'DIPERTIMBANGKAN' ? 700 : 400, color: '#000000' }}>
+                {recommendation === 'DIPERTIMBANGKAN' ? '[ ✓ ] DIPERTIMBANGKAN' : '[ __ ] DIPERTIMBANGKAN'}
               </div>
-              <div style={{ fontSize: '8.5px', color: recommendation === 'DIPERTIMBANGKAN' ? '#475569' : '#94A3B8', marginTop: '3px', lineHeight: '1.3' }}>
+              <div style={{ fontSize: '8.5px', fontWeight: recommendation === 'DIPERTIMBANGKAN' ? 700 : 400, color: '#000000', marginTop: '4px', lineHeight: '1.35' }}>
                 Memenuhi kualifikasi dasar dengan beberapa catatan pengembangan.
               </div>
             </div>
 
             {/* TIDAK DISARANKAN */}
             <div style={{ 
-              padding: '11px 10px', 
-              borderRadius: '4px',
-              border: recommendation === 'TIDAK DISARANKAN' ? '1.5px solid #0F172A' : '1px solid #CBD5E1', 
+              padding: '12px 10px', 
               background: '#FFFFFF',
-              textAlign: 'center'
+              textAlign: 'center',
+              color: '#000000'
             }}>
-              <div style={{ fontSize: '11px', fontWeight: recommendation === 'TIDAK DISARANKAN' ? 800 : 600, color: recommendation === 'TIDAK DISARANKAN' ? '#0F172A' : '#94A3B8' }}>
-                {recommendation === 'TIDAK DISARANKAN' ? '✔ TIDAK DISARANKAN' : 'TIDAK DISARANKAN'}
+              <div style={{ fontSize: '11px', fontWeight: recommendation === 'TIDAK DISARANKAN' ? 700 : 400, color: '#000000' }}>
+                {recommendation === 'TIDAK DISARANKAN' ? '[ ✓ ] TIDAK DISARANKAN' : '[ __ ] TIDAK DISARANKAN'}
               </div>
-              <div style={{ fontSize: '8.5px', color: recommendation === 'TIDAK DISARANKAN' ? '#475569' : '#94A3B8', marginTop: '3px', lineHeight: '1.3' }}>
+              <div style={{ fontSize: '8.5px', fontWeight: recommendation === 'TIDAK DISARANKAN' ? 700 : 400, color: '#000000', marginTop: '4px', lineHeight: '1.35' }}>
                 Belum memenuhi standar kompetensi minimal posisi jabatan.
               </div>
             </div>
@@ -483,21 +482,21 @@ export default function PsychographPrintableDocument({
           <div style={{ fontSize: '9.5px', fontWeight: 800, color: '#0F172A', letterSpacing: '0.03em', marginBottom: '6px' }}>
             III. RINGKASAN KOMPETENSI (STRENGTHS & DEVELOPMENT AREAS)
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div style={{ border: '1px solid #A7F3D0', borderTop: '3px solid #059669', background: '#F0FDF4', borderRadius: '4px', padding: '8px 12px' }}>
-              <div style={{ fontSize: '9px', fontWeight: 800, color: '#047857', letterSpacing: '0.02em', marginBottom: '4px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid #CBD5E1', borderRadius: '4px', overflow: 'hidden', background: '#FFFFFF' }}>
+            <div style={{ borderRight: '1px solid #CBD5E1' }}>
+              <div style={{ background: '#0F172A', color: '#FFFFFF', fontSize: '9px', fontWeight: 800, letterSpacing: '0.02em', padding: '7px 12px' }}>
                 POIN KEKUATAN UTAMA (KEY STRENGTHS)
               </div>
-              <div style={{ fontSize: '8.5px', color: '#1E293B', whiteSpace: 'pre-line', lineHeight: '1.45' }}>
+              <div style={{ fontSize: '8.5px', color: '#1E293B', whiteSpace: 'pre-line', lineHeight: '1.45', padding: '8px 12px' }}>
                 {kelebihan}
               </div>
             </div>
 
-            <div style={{ border: '1px solid #FED7AA', borderTop: '3px solid #D97706', background: '#FFFBEB', borderRadius: '4px', padding: '8px 12px' }}>
-              <div style={{ fontSize: '9px', fontWeight: 800, color: '#B45309', letterSpacing: '0.02em', marginBottom: '4px' }}>
+            <div>
+              <div style={{ background: '#0F172A', color: '#FFFFFF', fontSize: '9px', fontWeight: 800, letterSpacing: '0.02em', padding: '7px 12px' }}>
                 AREA PENGEMBANGAN (DEVELOPMENT AREAS)
               </div>
-              <div style={{ fontSize: '8.5px', color: '#1E293B', whiteSpace: 'pre-line', lineHeight: '1.45' }}>
+              <div style={{ fontSize: '8.5px', color: '#1E293B', whiteSpace: 'pre-line', lineHeight: '1.45', padding: '8px 12px' }}>
                 {kelemahan}
               </div>
             </div>
@@ -505,10 +504,7 @@ export default function PsychographPrintableDocument({
         </div>
 
         {/* 4. Pengesahan & Tanda Tangan Psikolog Assessor */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 'auto', paddingTop: '16px' }}>
-          <div style={{ fontSize: '8px', color: '#64748B', maxWidth: '360px', lineHeight: '1.4' }}>
-            <em>*Dokumen ini merupakan hasil evaluasi psikologis yang bersifat RAHASIA (CONFIDENTIAL). Interpretasi hasil asesmen hanya dapat dilakukan oleh Psikolog yang berwenang untuk tujuan seleksi dan penempatan SDM.</em>
-          </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', marginTop: 'auto', paddingTop: '16px' }}>
 
           <div style={{ textAlign: 'center', width: '220px' }}>
             <div style={{ fontSize: '9px', color: '#334155', marginBottom: '2px' }}>

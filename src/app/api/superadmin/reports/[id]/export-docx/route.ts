@@ -727,11 +727,11 @@ export async function GET(
                   spacing: { before: 40, after: 30 },
                   children: [
                     new TextRun({
-                      text: recText === 'DISARANKAN' ? "✔ DISARANKAN" : "DISARANKAN",
+                      text: recText === 'DISARANKAN' ? "[ ✓ ] DISARANKAN" : "[ __ ] DISARANKAN",
                       font: "Arial",
                       size: 19,
                       bold: recText === 'DISARANKAN',
-                      color: recText === 'DISARANKAN' ? PRIMARY_CHARCOAL : "94A3B8",
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -743,7 +743,8 @@ export async function GET(
                       text: "Memenuhi seluruh kompetensi psikologis yang dipersyaratkan.",
                       font: "Arial",
                       size: 14,
-                      color: recText === 'DISARANKAN' ? SECONDARY_SLATE : "94A3B8",
+                      bold: recText === 'DISARANKAN',
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -759,11 +760,11 @@ export async function GET(
                   spacing: { before: 40, after: 30 },
                   children: [
                     new TextRun({
-                      text: recText === 'DIPERTIMBANGKAN' ? "✔ DIPERTIMBANGKAN" : "DIPERTIMBANGKAN",
+                      text: recText === 'DIPERTIMBANGKAN' ? "[ ✓ ] DIPERTIMBANGKAN" : "[ __ ] DIPERTIMBANGKAN",
                       font: "Arial",
                       size: 19,
                       bold: recText === 'DIPERTIMBANGKAN',
-                      color: recText === 'DIPERTIMBANGKAN' ? PRIMARY_CHARCOAL : "94A3B8",
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -775,7 +776,8 @@ export async function GET(
                       text: "Memenuhi kualifikasi dasar dengan beberapa catatan pengembangan.",
                       font: "Arial",
                       size: 14,
-                      color: recText === 'DIPERTIMBANGKAN' ? SECONDARY_SLATE : "94A3B8",
+                      bold: recText === 'DIPERTIMBANGKAN',
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -791,11 +793,11 @@ export async function GET(
                   spacing: { before: 40, after: 30 },
                   children: [
                     new TextRun({
-                      text: recText === 'TIDAK DISARANKAN' ? "✔ TIDAK DISARANKAN" : "TIDAK DISARANKAN",
+                      text: recText === 'TIDAK DISARANKAN' ? "[ ✓ ] TIDAK DISARANKAN" : "[ __ ] TIDAK DISARANKAN",
                       font: "Arial",
                       size: 19,
                       bold: recText === 'TIDAK DISARANKAN',
-                      color: recText === 'TIDAK DISARANKAN' ? PRIMARY_CHARCOAL : "94A3B8",
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -807,7 +809,8 @@ export async function GET(
                       text: "Belum memenuhi standar kompetensi minimal posisi jabatan.",
                       font: "Arial",
                       size: 14,
-                      color: recText === 'TIDAK DISARANKAN' ? SECONDARY_SLATE : "94A3B8",
+                      bold: recText === 'TIDAK DISARANKAN',
+                      color: "000000",
                     }),
                   ],
                 }),
@@ -918,23 +921,23 @@ export async function GET(
           children: [
             new TableCell({
               width: { size: 5159, type: WidthType.DXA },
-              shading: { fill: "F0FDF4" },
+              shading: { fill: PRIMARY_CHARCOAL },
               margins: { top: 70, bottom: 70, left: 120, right: 120 },
               children: [
                 new Paragraph({
                   spacing: { before: 20, after: 20 },
-                  children: [new TextRun({ text: "POIN KEKUATAN UTAMA (KEY STRENGTHS)", font: "Arial", size: 15, bold: true, color: "047857" })],
+                  children: [new TextRun({ text: "POIN KEKUATAN UTAMA (KEY STRENGTHS)", font: "Arial", size: 15, bold: true, color: "FFFFFF" })],
                 }),
               ],
             }),
             new TableCell({
               width: { size: 5159, type: WidthType.DXA },
-              shading: { fill: "FFFBEB" },
+              shading: { fill: PRIMARY_CHARCOAL },
               margins: { top: 70, bottom: 70, left: 120, right: 120 },
               children: [
                 new Paragraph({
                   spacing: { before: 20, after: 20 },
-                  children: [new TextRun({ text: "AREA PENGEMBANGAN (DEVELOPMENT AREAS)", font: "Arial", size: 15, bold: true, color: "B45309" })],
+                  children: [new TextRun({ text: "AREA PENGEMBANGAN (DEVELOPMENT AREAS)", font: "Arial", size: 15, bold: true, color: "FFFFFF" })],
                 }),
               ],
             }),
@@ -1049,25 +1052,12 @@ export async function GET(
       rows: [
         new TableRow({
           children: [
-            // Left: Disclaimer
+            // Left: Empty spacer
             new TableCell({
               width: { size: 6000, type: WidthType.DXA },
               verticalAlign: VerticalAlign.BOTTOM,
               margins: { top: 60, bottom: 60, left: 40, right: 40 },
-              children: [
-                new Paragraph({
-                  spacing: { after: 10 },
-                  children: [
-                    new TextRun({
-                      text: "*Dokumen ini merupakan hasil evaluasi psikologis yang bersifat RAHASIA (CONFIDENTIAL). Interpretasi hasil asesmen hanya dapat dilakukan oleh Psikolog yang berwenang untuk tujuan seleksi dan penempatan SDM.",
-                      font: "Arial",
-                      size: 13, // 6.5pt
-                      italics: true,
-                      color: "64748B",
-                    }),
-                  ],
-                }),
-              ],
+              children: [new Paragraph({})],
             }),
             // Right: Psychologist Signature Block
             new TableCell({
