@@ -6,7 +6,7 @@ import { updateStreamSession } from '@/lib/streamStore';
 
 // In-memory cache (30s TTL) so live frame broadcasts don't query PostgreSQL on every frame
 const ownershipCache = new Map<string, { valid: boolean; status: string; expiresAt: number }>();
-// Throttle DB timer persistence to once every 1.5s per participant (or immediately on test/status change)
+// Throttle DB timer persistence to once every 10s per participant (or immediately on test/status change)
 const lastDbTimerSync = new Map<number, { ts: number; test: string | null; timer: number | null }>();
 
 export async function POST(req: Request) {
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
     const prevSync = lastDbTimerSync.get(pId);
     const shouldSyncDb =
       !prevSync ||
-      now - prevSync.ts >= 1500 ||
+      now - prevSync.ts >= 10000 ||
       prevSync.test !== (currentTestName || null) ||
       finalStatus === 'offline' ||
       finalStatus === 'completed' ||

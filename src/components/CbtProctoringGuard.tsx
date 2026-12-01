@@ -993,7 +993,7 @@ export default function CbtProctoringGuard({ children }: CbtProctoringGuardProps
     };
 
     broadcastNow();
-    const streamInterval = setInterval(broadcastNow, 500);
+    const streamInterval = setInterval(broadcastNow, 2000);
 
     const handleUnload = () => {
       const currentPId = participantId || (typeof window !== 'undefined' && localStorage.getItem('current_participant_id') ? parseInt(localStorage.getItem('current_participant_id')!, 10) : null);
