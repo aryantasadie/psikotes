@@ -1224,7 +1224,12 @@ export default function ReportDetailPage() {
     const pr = participant.psychoResults;
     if (pr) {
       setReviewStatus(pr.status || 'DRAFT');
-      setReviewRekomendasi(pr.recommendation || 'DIPERTIMBANGKAN');
+      const normalizedRec = (pr.recommendation || 'DIPERTIMBANGKAN').trim().toUpperCase().replace(/_/g, ' ');
+      setReviewRekomendasi(
+        ['DISARANKAN', 'DIPERTIMBANGKAN', 'TIDAK DISARANKAN'].includes(normalizedRec)
+          ? normalizedRec
+          : 'DIPERTIMBANGKAN'
+      );
       setReviewKelebihan(pr.kelebihan || '');
       setReviewKelemahan(pr.kelemahan || '');
       
@@ -1277,7 +1282,7 @@ export default function ReportDetailPage() {
       const avgScore = (cog + logic + drive + detail + leader + emo + rel) / 7;
       if (avgScore >= 3.6) setReviewRekomendasi('DISARANKAN');
       else if (avgScore >= 2.6) setReviewRekomendasi('DIPERTIMBANGKAN');
-      else setReviewRekomendasi('TIDAK_DISARANKAN');
+      else setReviewRekomendasi('TIDAK DISARANKAN');
     }
   }, [participant, computerScores]);
 

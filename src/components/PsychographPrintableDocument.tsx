@@ -159,7 +159,10 @@ export default function PsychographPrintableDocument({
     || participant.test?.startDate 
     || participant.user?.createdAt;
   const testDate = rawTestDate ? new Date(rawTestDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-';
-  const recommendation = recommendationOverride || psychoResults.recommendation || 'DIPERTIMBANGKAN';
+  const recommendation = (recommendationOverride || psychoResults.recommendation || 'DIPERTIMBANGKAN')
+    .trim()
+    .toUpperCase()
+    .replace(/_/g, ' ');
   const kelebihan = kelebihanOverride !== undefined ? kelebihanOverride : (psychoResults.kelebihan || '-');
   const kelemahan = kelemahanOverride !== undefined ? kelemahanOverride : (psychoResults.kelemahan || '-');
 

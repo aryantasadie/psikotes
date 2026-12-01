@@ -670,7 +670,10 @@ export async function GET(
     docChildren.push(new Paragraph({ spacing: { after: 180 } }));
 
     // 5. Section I: Kesimpulan Rekomendasi Jabatan (Executive Cards)
-    const recText = psychoResults.recommendation || 'DIPERTIMBANGKAN';
+    const recText = (psychoResults.recommendation || 'DIPERTIMBANGKAN')
+      .trim()
+      .toUpperCase()
+      .replace(/_/g, ' ');
 
     const recTable = new Table({
       layout: TableLayoutType.FIXED,
