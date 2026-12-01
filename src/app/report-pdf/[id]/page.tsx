@@ -38,8 +38,8 @@ export default function ReportPdfPage() {
   useEffect(() => {
     if (status !== 'authenticated') return;
     const userRole = (session?.user as any)?.role;
-    const apiPath = userRole === 'client' ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`;
-    fetch(apiPath)
+    const apiUrl = userRole === 'client' ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`;
+    fetch(apiUrl)
       .then(res => res.json())
       .then(data => setParticipant(data));
   }, [id, status, session]);

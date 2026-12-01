@@ -349,8 +349,7 @@ export default function ReportDetailPage() {
   const role = (session?.user as any)?.role;
   const isClient = role === 'client' || Boolean(pathname?.startsWith('/client'));
   const isReadOnly = role === 'tester' || isClient;
-  const canViewAnswerKeys = role === 'superadmin' && !isClient;
-  const reportApiBase = isClient ? '/api/client/reports' : '/api/superadmin/reports';
+  const canViewAnswerKeys = role === 'superadmin';
   
   const [participant, setParticipant] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -364,7 +363,8 @@ export default function ReportDetailPage() {
   );
 
   useEffect(() => {
-    fetch(`${reportApiBase}/${id}`)
+    const apiUrl = isClient ? `/api/client/reports/${id}` : `/api/superadmin/reports/${id}`;
+    fetch(apiUrl)
       .then(res => res.json())
       .then(data => {
         setParticipant(data);
@@ -383,7 +383,7 @@ export default function ReportDetailPage() {
         console.error(err);
         setLoading(false);
       });
-  }, [id, reportApiBase, isClient]);
+  }, [id, isClient]);
 
   useEffect(() => {
     if (!selectedTest || selectedTest === 'Psikogram' || selectedTest === 'Proctoring') {
@@ -915,7 +915,7 @@ export default function ReportDetailPage() {
       setBundlingDetails([...items]);
 
       try {
-        const docxRes = await fetch(`${reportApiBase}/${id}/export-docx`);
+        const docxRes = await fetch(isClient ? `/api/client/reports/${id}/export-docx` : `/api/superadmin/reports/${id}/export-docx`);
         if (docxRes.ok) {
           const docxBlob = await docxRes.blob();
           zip.file(`01_Laporan_Psikogram_${cleanCandidate}.docx`, docxBlob);
@@ -964,31 +964,13 @@ export default function ReportDetailPage() {
           setSelectedTest(testName);
 
           const normType = testName === 'PAPI KOSTICK' ? 'PAPI_KOSTICK' : testName;
-          if (isClient) {
-            const shells: any[] = Array.isArray(participant?.questionShells) ? participant.questionShells : [];
-            const filtered = shells.filter((q: any) => {
-              const t = q.testType || '';
-              if (normType === 'POWER' || normType === 'POWER LEADER' || normType === 'POWER_LEADER') {
-                return ['POWER', 'POWER LEADER', 'POWER_LEADER'].includes(t);
-              }
-              if (normType === 'PAPI' || normType === 'PAPI_KOSTICK' || normType === 'PAPI KOSTICK') {
-                return ['PAPI', 'PAPI_KOSTICK', 'PAPI KOSTICK'].includes(t);
-              }
-              if (normType === 'IST') return t.startsWith('IST');
-              if (normType === 'CFIT') return t.startsWith('CFIT');
-              if (normType === 'TIKI') return t.startsWith('TIKI');
-              return t === normType;
-            });
-            setQuestions(filtered.sort((a: any, b: any) => a.id - b.id));
-          } else {
-            try {
-              const qRes = await fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normType)}`);
-              const qData = await qRes.json();
-              if (qData?.questions) {
-                setQuestions(qData.questions.sort((a: any, b: any) => a.id - b.id));
-              }
-            } catch (e) {}
-          }
+          try {
+            const qRes = await fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normType)}`);
+            const qData = await qRes.json();
+            if (qData?.questions) {
+              setQuestions(qData.questions.sort((a: any, b: any) => a.id - b.id));
+            }
+          } catch (e) {}
 
           for (let retry = 0; retry < 6; retry++) {
             await new Promise(r => setTimeout(r, 200));
@@ -2274,7 +2256,7 @@ export default function ReportDetailPage() {
                                     </button>
 
                                     <a
-                                        href={`${reportApiBase}/${id}/export-docx`}
+                                        href={isClient ? `/api/client/reports/${id}/export-docx` : `/api/superadmin/reports/${id}/export-docx`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         download={`Laporan_Psikotes_${(participant.user?.name || 'Kandidat').replace(/\s+/g, '_')}.docx`}
