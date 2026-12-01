@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/authOptions';
 import { prisma } from '@/lib/prisma';
-import { deductToolQuotaOnStart } from '@/lib/b2bQuota';
+import { trackParticipantCurrentTool } from '@/lib/b2bQuota';
 
 export async function POST(req: Request) {
   try {
@@ -34,8 +34,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: 'Ujian sudah berakhir' });
     }
 
-    // Jalankan pemotongan kuota Single Test proporsional & atomik (jika mode Single Test)
-    const result = await deductToolQuotaOnStart(participant.id, tool);
+    // Hanya memperbarui modul aktif saat ini (untuk monitoring); kuota sudah dipotong di awal saat isi nama
+    const result = await trackParticipantCurrentTool(participant.id, tool);
 
     return NextResponse.json({
       success: true,

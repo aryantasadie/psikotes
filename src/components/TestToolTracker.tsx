@@ -23,7 +23,7 @@ export default function TestToolTracker() {
     if (trackedTools.current.has(toolSlug)) return;
     trackedTools.current.add(toolSlug);
 
-    // Kirim notifikasi start-tool ke server untuk memotong kuota Single Test secara atomik
+    // Kirim notifikasi modul aktif ke server (untuk live monitoring pengawas, tanpa memotong kuota)
     fetch('/api/testee/start-tool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

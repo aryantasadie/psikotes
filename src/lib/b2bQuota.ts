@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
 /**
- * Normalisasi nama alat tes agar seragam dalam audit trail dan referensi QuotaLedger.
+ * Normalisasi nama alat tes agar seragam dalam audit trail dan pelacakan modul aktif.
  */
 export function normalizeToolName(tool: string): string {
   const clean = (tool || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
@@ -29,16 +29,19 @@ export function normalizeToolName(tool: string): string {
 }
 
 /**
- * Memulai status pengerjaan peserta (anti-ghosting).
- * Sesuai Dokumen Spesifikasi Teknis: Skema Ticketing & Dual-Wallet B2B Psikotes HRP:
+ * Memulai status pengerjaan peserta dan memotong kuota B2B (anti-ghosting) secara atomik
+ * tepat saat peserta selesai mengisi nama & tanggal lahir (pending -> in_progress).
+ *
+ * Aturan Dual-Wallet B2B:
  * - Mode Asesmen Jabatan ('PACKAGE'):
- *     Memotong 1 Kuota Paket Asesmen saat peserta memulai sesi (setelah input nama / konfirmasi).
- *     Idempotent menggunakan referenceDoc: "PARTICIPANT_${participantId}_PACKAGE".
+ *     Memotong 1 Kuota Paket Asesmen per kandidat.
  * - Mode Tes Mandiri / Bebas ('SINGLE'):
- *     TIDAK memotong kuota di awal sesi secara gelondongan.
- *     Hanya mengubah status peserta menjadi 'in_progress'.
- *     Pemotongan kuota Single Test dihitung secara proporsional dan atomik: 1 kuota per 1 alat tes
- *     yang benar-benar dimulai oleh peserta via `deductToolQuotaOnStart`.
+ *     Langsung memotong Kuota Single Test sebanyak jumlah baterai/modul alat tes yang
+ *     dijadwalkan pada sesi tersebut (sequence.length) sekaligus saat peserta selesai isi nama.
+ *
+ * Proteksi Race Condition & Refresh:
+ * - Menggunakan atomic conditional update (`status: 'pending' -> 'in_progress'`) di dalam
+ *   Prisma transaction sehingga kuota DIJAMIN hanya terpotong tepat 1 kali per kandidat.
  */
 export async function markParticipantStarted(participantId: number) {
   if (!participantId || isNaN(participantId)) return null;
@@ -67,88 +70,116 @@ export async function markParticipantStarted(participantId: number) {
 
     if (!participant) return null;
 
+    // Jika peserta sudah bukan pending, langsung kembalikan tanpa potong kuota lagi
+    if (participant.status !== 'pending') {
+      return participant;
+    }
+
+    const clientId = participant.test?.clientId;
+
+    // Jika bukan tes milik klien B2B (misal tes internal superadmin), cukup ubah status
+    if (!clientId) {
+      return await prisma.testParticipant.update({
+        where: { id: participantId },
+        data: {
+          status: 'in_progress',
+          startTime: participant.startTime || new Date(),
+        }
+      });
+    }
+
     // Tentukan apakah sesi ini adalah mode Single Test (Tes Bebas/Mandiri tanpa psikogram)
-    const isSingleTest = 
+    const isSingleTest =
       participant.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
       (!participant.test?.jobPositionId && !participant.test?.psychographPresetId);
 
-    // UNTUK MODE SINGLE TEST:
-    // Sesuai aturan: pemotongan dihitung proporsional per alat tes yang benar-benar dimulai peserta.
-    // Jadi di titik markParticipantStarted, HANYA ubah status peserta menjadi 'in_progress'.
-    if (isSingleTest) {
-      if (participant.status === 'pending') {
-        return await prisma.testParticipant.update({
-          where: { id: participantId },
-          data: {
-            status: 'in_progress',
-            startTime: participant.startTime || new Date(),
-          }
-        });
+    const quotaType: 'PACKAGE' | 'SINGLE' = isSingleTest ? 'SINGLE' : 'PACKAGE';
+
+    // Parse daftar baterai tes yang dijadwalkan pada sesi ini
+    let sequenceTools: string[] = [];
+    if (participant.test?.sequence) {
+      try {
+        const parsed = JSON.parse(participant.test.sequence);
+        if (Array.isArray(parsed)) {
+          sequenceTools = parsed.map((t: any) => String(t || '').trim()).filter(Boolean);
+        }
+      } catch {
+        sequenceTools = [];
       }
-      return participant;
     }
 
-    // UNTUK MODE PACKAGE (Asesmen Jabatan):
-    // Proteksi anti-ghosting: potong 1 kuota paket sekali saat peserta pertama kali mulai
-    const clientId = participant.test?.clientId;
-    if (!clientId) {
-      if (participant.status === 'pending') {
-        return await prisma.testParticipant.update({
-          where: { id: participantId },
-          data: {
-            status: 'in_progress',
-            startTime: participant.startTime || new Date(),
-          }
-        });
-      }
-      return participant;
-    }
-
-    const packageRefDoc = `PARTICIPANT_${participantId}_PACKAGE`;
-
-    // Cek apakah sudah pernah dipotong kuota paket untuk peserta ini
-    const existingUsage = await prisma.quotaLedger.findFirst({
-      where: {
-        clientId,
-        testId: participant.testId,
-        transactionType: 'USAGE',
-        referenceDoc: packageRefDoc,
-      }
-    });
-
-    if (existingUsage || participant.status !== 'pending') {
-      if (participant.status === 'pending') {
-        return await prisma.testParticipant.update({
-          where: { id: participantId },
-          data: {
-            status: 'in_progress',
-            startTime: participant.startTime || new Date(),
-          }
-        });
-      }
-      return participant;
-    }
+    // Jumlah kuota yang dipotong:
+    // - SINGLE: sejumlah baterai/modul alat tes yang ditambahkan pada sesi (minimal 1)
+    // - PACKAGE: selalu 1 kuota paket asesmen per peserta
+    const deductAmount = isSingleTest ? Math.max(1, sequenceTools.length) : 1;
 
     const participantLabel = participant.user?.name || participant.user?.username || `Kandidat #${participant.userId}`;
     const testTitle = participant.test?.title || `Sesi #${participant.testId}`;
 
-    // Jalankan transaksi pemotongan kuota Paket
+    // Jalankan transaksi atomik dengan row-level lock via updateMany(status: 'pending')
     const result = await prisma.$transaction(async (tx) => {
+      // 1. Klaim transisi status secara atomik agar request bersamaan tidak pernah potong ganda
+      const claimed = await tx.testParticipant.updateMany({
+        where: {
+          id: participantId,
+          status: 'pending',
+        },
+        data: {
+          status: 'in_progress',
+          startTime: participant.startTime || new Date(),
+        }
+      });
+
+      if (claimed.count === 0) {
+        // Sudah diklaim oleh request lain secara bersamaan
+        return await tx.testParticipant.findUnique({ where: { id: participantId } });
+      }
+
+      // 2. Ambil saldo klien terkini
       const client = await tx.user.findUnique({
         where: { id: clientId },
         select: {
           id: true,
           name: true,
           quotaPackage: true,
+          quotaSingle: true,
           testQuotas: true,
           usedQuotas: true,
         }
       });
 
       let currentPackage = client?.quotaPackage ?? 0;
-      const balanceAfter = Math.max(0, currentPackage - 1);
+      let currentSingle = client?.quotaSingle ?? 0;
 
-      // Selaraskan usedQuotas
+      // Migrasi on-the-fly untuk klien lama jika kolom baru masih 0
+      if (currentPackage === 0 && currentSingle === 0 && client?.testQuotas) {
+        try {
+          const q: any = JSON.parse(client.testQuotas);
+          const totalQ = q.total !== undefined ? Number(q.total) : (Object.values(q).reduce((a: any, b: any) => Number(a) + Number(b), 0) as number);
+          let totalU = 0;
+          if (client.usedQuotas) {
+            const u: any = JSON.parse(client.usedQuotas);
+            totalU = u.total !== undefined ? Number(u.total) : 0;
+          }
+          currentPackage = Math.max(0, totalQ - totalU);
+        } catch {
+          currentPackage = 0;
+        }
+      }
+
+      // 3. Hitung saldo setelah pemotongan
+      let balanceAfter = 0;
+      const updateClientData: any = {};
+
+      if (quotaType === 'SINGLE') {
+        balanceAfter = Math.max(0, currentSingle - deductAmount);
+        updateClientData.quotaSingle = balanceAfter;
+      } else {
+        balanceAfter = Math.max(0, currentPackage - deductAmount);
+        updateClientData.quotaPackage = balanceAfter;
+      }
+
+      // Selaraskan usedQuotas (backward compatibility)
       let used: Record<string, number> = {};
       if (client?.usedQuotas) {
         try {
@@ -157,41 +188,45 @@ export async function markParticipantStarted(participantId: number) {
           used = {};
         }
       }
-      used.total = (used.total !== undefined ? Number(used.total) : 0) + 1;
-      const spec = participant.test?.specification || participant.test?.jobPosition?.name || 'Asesmen Jabatan';
-      used[spec] = (used[spec] || 0) + 1;
+      used.total = (used.total !== undefined ? Number(used.total) : 0) + deductAmount;
+      if (isSingleTest && sequenceTools.length > 0) {
+        for (const tool of sequenceTools) {
+          const normalized = normalizeToolName(tool);
+          if (normalized) {
+            used[normalized] = (used[normalized] || 0) + 1;
+          }
+        }
+      } else {
+        const spec = participant.test?.specification || participant.test?.jobPosition?.name || 'Asesmen Jabatan';
+        used[spec] = (used[spec] || 0) + deductAmount;
+      }
+      updateClientData.usedQuotas = JSON.stringify(used);
 
-      // Update client
+      // 4. Update saldo klien
       await tx.user.update({
         where: { id: clientId },
-        data: {
-          quotaPackage: balanceAfter,
-          usedQuotas: JSON.stringify(used),
-        }
+        data: updateClientData,
       });
 
-      // Catat QuotaLedger
+      // 5. Catat 1 entri bersih di Buku Besar QuotaLedger
+      const toolsSummary = sequenceTools.length > 0 ? ` (${sequenceTools.join(', ')})` : '';
+      const ledgerNotes = isSingleTest
+        ? `Penggunaan ${deductAmount} Kuota Single Test${toolsSummary} oleh ${participantLabel} (Sesi: ${testTitle})`
+        : `Penggunaan 1 Kuota Paket Asesmen oleh ${participantLabel} (Sesi: ${testTitle})`;
+
       await tx.quotaLedger.create({
         data: {
           clientId,
-          quotaType: 'PACKAGE',
+          quotaType,
           transactionType: 'USAGE',
-          amount: -1,
+          amount: -deductAmount,
           balanceAfter,
           testId: participant.testId,
-          referenceDoc: packageRefDoc,
-          notes: `Penggunaan 1 Kuota Paket Asesmen oleh ${participantLabel} (Sesi: ${testTitle})`,
+          notes: ledgerNotes,
         }
       });
 
-      // Update status peserta
-      return await tx.testParticipant.update({
-        where: { id: participantId },
-        data: {
-          status: 'in_progress',
-          startTime: participant.startTime || new Date(),
-        }
-      });
+      return await tx.testParticipant.findUnique({ where: { id: participantId } });
     });
 
     return result;
@@ -212,176 +247,26 @@ export async function markParticipantStarted(participantId: number) {
 }
 
 /**
- * Pemotongan Kuota Single Test secara Proporsional & Atomik (1 kuota per 1 alat tes yang dimulai).
- * Jika peserta dijadwalkan 3 tes namun hanya memulai 2 tes, maka hanya 2 kuota yang terpotong.
- * Idempotent: Menggunakan referenceDoc `PARTICIPANT_${participantId}_TOOL_${normalizedToolName}`
- * sehingga refresh halaman atau reconnect tidak akan memotong kuota ganda.
+ * Memperbarui penanda alat tes yang sedang dikerjakan peserta (untuk live monitoring).
+ * TIDAK memotong kuota apa pun karena pemotongan kuota (baik Paket maupun Single Test)
+ * dilakukan sekaligus di awal saat peserta selesai mengisi nama via `markParticipantStarted`.
  */
-export async function deductToolQuotaOnStart(participantId: number, rawToolName: string) {
+export async function trackParticipantCurrentTool(participantId: number, rawToolName: string) {
   if (!participantId || isNaN(participantId) || !rawToolName) return null;
 
   const normalizedTool = normalizeToolName(rawToolName);
   if (!normalizedTool) return null;
 
   try {
-    const participant = await prisma.testParticipant.findUnique({
+    await prisma.testParticipant.update({
       where: { id: participantId },
-      include: {
-        user: {
-          select: { id: true, name: true, username: true }
-        },
-        test: {
-          select: {
-            id: true,
-            title: true,
-            clientId: true,
-            specification: true,
-            jobPositionId: true,
-            psychographPresetId: true,
-          }
-        }
+      data: {
+        currentTest: normalizedTool,
       }
     });
-
-    if (!participant) return null;
-
-    // Cek apakah tes ini merupakan Single Test (Tes Bebas/Mandiri tanpa psikogram)
-    const isSingleTest = 
-      participant.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
-      (!participant.test?.jobPositionId && !participant.test?.psychographPresetId);
-
-    // Jika bukan single test (mode paket asesmen), tidak perlu memotong kuota per tool (sudah dipotong paket)
-    if (!isSingleTest) {
-      if (participant.currentTest !== normalizedTool) {
-        await prisma.testParticipant.update({
-          where: { id: participantId },
-          data: { currentTest: normalizedTool }
-        }).catch(() => {});
-      }
-      return { deducted: false, isSingleTest: false };
-    }
-
-    const clientId = participant.test?.clientId;
-    // Jika tidak ada clientId (bukan klien B2B terdaftar), cukup perbarui currentTest
-    if (!clientId) {
-      await prisma.testParticipant.update({
-        where: { id: participantId },
-        data: {
-          status: 'in_progress',
-          currentTest: normalizedTool,
-          startTime: participant.startTime || new Date(),
-        }
-      }).catch(() => {});
-      return { deducted: false, isB2B: false };
-    }
-
-    const toolRefDoc = `PARTICIPANT_${participantId}_TOOL_${normalizedTool}`;
-
-    // Cek apakah kuota untuk alat tes ini sudah pernah dipotong untuk peserta ini
-    const existingToolUsage = await prisma.quotaLedger.findFirst({
-      where: {
-        clientId,
-        testId: participant.testId,
-        transactionType: 'USAGE',
-        referenceDoc: toolRefDoc,
-      }
-    });
-
-    if (existingToolUsage) {
-      // Sudah pernah terpotong (idempotent): perbarui currentTest jika perlu
-      if (participant.currentTest !== normalizedTool || participant.status === 'pending') {
-        await prisma.testParticipant.update({
-          where: { id: participantId },
-          data: {
-            status: 'in_progress',
-            currentTest: normalizedTool,
-            startTime: participant.startTime || new Date(),
-          }
-        }).catch(() => {});
-      }
-      return { deducted: false, alreadyDeducted: true, tool: normalizedTool };
-    }
-
-    const participantLabel = participant.user?.name || participant.user?.username || `Kandidat #${participant.userId}`;
-    const testTitle = participant.test?.title || `Sesi #${participant.testId}`;
-
-    // Eksekusi pemotongan kuota 1 Single Test secara atomik
-    const result = await prisma.$transaction(async (tx) => {
-      // Kunci dan ambil saldo klien
-      const client = await tx.user.findUnique({
-        where: { id: clientId },
-        select: {
-          id: true,
-          name: true,
-          quotaSingle: true,
-          usedQuotas: true,
-        }
-      });
-
-      const currentSingle = client?.quotaSingle ?? 0;
-      const balanceAfter = Math.max(0, currentSingle - 1);
-
-      // Sinkronkan usedQuotas
-      let used: Record<string, number> = {};
-      if (client?.usedQuotas) {
-        try {
-          used = JSON.parse(client.usedQuotas);
-        } catch {
-          used = {};
-        }
-      }
-      used.total = (used.total !== undefined ? Number(used.total) : 0) + 1;
-      used[normalizedTool] = (used[normalizedTool] || 0) + 1;
-
-      // 1. Update saldo Single Test klien
-      await tx.user.update({
-        where: { id: clientId },
-        data: {
-          quotaSingle: balanceAfter,
-          usedQuotas: JSON.stringify(used),
-        }
-      });
-
-      // 2. Catat riwayat audit di QuotaLedger
-      await tx.quotaLedger.create({
-        data: {
-          clientId,
-          quotaType: 'SINGLE',
-          transactionType: 'USAGE',
-          amount: -1,
-          balanceAfter,
-          testId: participant.testId,
-          referenceDoc: toolRefDoc,
-          notes: `Pemotongan kuota Single Test: Peserta ${participantLabel} memulai alat tes ${normalizedTool} (Sesi: ${testTitle})`,
-        }
-      });
-
-      // 3. Update status dan currentTest peserta
-      const updatedPart = await tx.testParticipant.update({
-        where: { id: participantId },
-        data: {
-          status: 'in_progress',
-          currentTest: normalizedTool,
-          startTime: participant.startTime || new Date(),
-        }
-      });
-
-      return { deducted: true, balanceAfter, tool: normalizedTool, participant: updatedPart };
-    });
-
-    return result;
+    return { tracked: true, tool: normalizedTool };
   } catch (error) {
-    console.error(`Error in deductToolQuotaOnStart for tool ${rawToolName}:`, error);
-    try {
-      await prisma.testParticipant.update({
-        where: { id: participantId },
-        data: {
-          status: 'in_progress',
-          currentTest: normalizedTool,
-          startTime: new Date(),
-        }
-      });
-    } catch {}
+    console.error(`Error tracking current tool ${rawToolName}:`, error);
     return null;
   }
 }
