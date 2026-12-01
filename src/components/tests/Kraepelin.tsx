@@ -150,6 +150,12 @@ export default function KraepelinTest() {
     setIsTransitioning(false);
     isTransitioningRef.current = false;
     setShowPindah(false);
+    if (typeof window !== 'undefined') {
+      const totalSeconds = TOTAL_COLUMNS * COLUMN_DURATION;
+      localStorage.setItem('test_timer_left_kraepelin', String(totalSeconds));
+      localStorage.setItem('cbt_active_timer_left', String(totalSeconds));
+      localStorage.setItem('cbt_active_test', 'Kraepelin');
+    }
     setPhase('test');
   };
 
@@ -173,6 +179,9 @@ export default function KraepelinTest() {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('kraepelin_draft_col');
         localStorage.removeItem('kraepelin_draft_answers');
+        localStorage.removeItem('test_timer_left_kraepelin');
+        localStorage.removeItem('cbt_active_timer_left');
+        localStorage.removeItem('cbt_active_test');
         localStorage.setItem('test_completed_kraepelin', 'true');
         localStorage.setItem('test_completed_kreapelin', 'true');
       }
@@ -182,6 +191,9 @@ export default function KraepelinTest() {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('kraepelin_draft_col');
         localStorage.removeItem('kraepelin_draft_answers');
+        localStorage.removeItem('test_timer_left_kraepelin');
+        localStorage.removeItem('cbt_active_timer_left');
+        localStorage.removeItem('cbt_active_test');
         localStorage.setItem('test_completed_kraepelin', 'true');
         localStorage.setItem('test_completed_kreapelin', 'true');
       }
@@ -245,7 +257,10 @@ export default function KraepelinTest() {
       setTimeLeft(prev => {
         const next = prev - 1;
         if (typeof window !== 'undefined' && phaseRef.current === 'test') {
-          localStorage.setItem('cbt_active_timer_left', String(next > 0 ? next : COLUMN_DURATION));
+          const remainingColsAfterCurrent = Math.max(0, TOTAL_COLUMNS - 1 - currentColRef.current);
+          const totalRemainingSeconds = Math.max(0, remainingColsAfterCurrent * COLUMN_DURATION + Math.max(0, next));
+          localStorage.setItem('test_timer_left_kraepelin', String(totalRemainingSeconds));
+          localStorage.setItem('cbt_active_timer_left', String(totalRemainingSeconds));
           localStorage.setItem('cbt_active_test', 'Kraepelin');
         }
         if (next <= 0) {
