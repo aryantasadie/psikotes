@@ -222,13 +222,10 @@ export default function PsychographPrintableDocument({
         </div>
 
         {/* Document Title */}
-        <div style={{ textAlign: 'center', margin: '4px 0 6px 0' }}>
+        <div style={{ textAlign: 'center', margin: '4px 0 8px 0' }}>
           <h1 style={{ fontSize: '13px', fontWeight: 900, color: '#0F172A', margin: 0, letterSpacing: '0.03em', textTransform: 'uppercase' }}>
             LAPORAN HASIL EVALUASI PSIKOLOGIS
           </h1>
-          <div style={{ fontSize: '8.5px', color: '#475569', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', marginTop: '1px' }}>
-            INDIVIDUAL PSYCHOLOGICAL DIAGNOSTIC & COMPETENCY MATRIX
-          </div>
         </div>
 
         {/* Candidate Information Table (Tabel Biodata Resmi) */}

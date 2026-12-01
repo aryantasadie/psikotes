@@ -317,7 +317,7 @@ export async function GET(
     docChildren.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 40, after: 20 },
+        spacing: { before: 40, after: 100 },
         children: [
           new TextRun({
             text: "LAPORAN HASIL EVALUASI PSIKOLOGIS",
@@ -325,19 +325,6 @@ export async function GET(
             size: 23, // 11.5pt
             bold: true,
             color: PRIMARY_CHARCOAL,
-          }),
-        ],
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 100 },
-        children: [
-          new TextRun({
-            text: "INDIVIDUAL PSYCHOLOGICAL DIAGNOSTIC & COMPETENCY MATRIX",
-            font: "Arial",
-            size: 15, // 7.5pt
-            bold: true,
-            color: SECONDARY_SLATE,
           }),
         ],
       })
