@@ -90,6 +90,34 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     }
 
     const { plainPassword, ...safeParticipant } = participant;
+
+    // Khusus role client: sembunyikan teks soal & opsi jawaban demi kerahasiaan alat tes,
+    // namun tetap sediakan shell ID/testType untuk perhitungan skor akhir yang akurat.
+    if (userRole === 'client') {
+      const sanitizedAnswers = (safeParticipant.answers || []).map((a: any) => ({
+        ...a,
+        question: a.question
+          ? {
+              id: a.question.id,
+              testType: a.question.testType,
+              correct: a.question.correct,
+            }
+          : null,
+      }));
+
+      // Ambil daftar ID soal (tanpa teks/opsi) untuk modul yang dijadwalkan agar total soal (mis. 50 soal WPT) akurat
+      const allQuestionShells = await prisma.question.findMany({
+        select: { id: true, testType: true, correct: true },
+        orderBy: { id: 'asc' },
+      });
+
+      return NextResponse.json({
+        ...safeParticipant,
+        answers: sanitizedAnswers,
+        questionShells: allQuestionShells,
+      });
+    }
+
     return NextResponse.json(safeParticipant);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

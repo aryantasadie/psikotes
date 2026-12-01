@@ -346,6 +346,8 @@ export default function ReportDetailPage() {
   const id = params.id as string;
   
   const role = (session?.user as any)?.role;
+  const isClient = role === 'client';
+  const isReadOnly = role === 'tester' || isClient;
   const canViewAnswerKeys = role === 'superadmin';
   
   const [participant, setParticipant] = useState<any>(null);
@@ -354,6 +356,11 @@ export default function ReportDetailPage() {
   const [questions, setQuestions] = useState<any[]>([]);
   const [selectedKraepelinCol, setSelectedKraepelinCol] = useState<number>(0);
 
+  const isSingleTestSession = Boolean(
+    participant?.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
+    (participant?.test && !participant.test.jobPositionId && !participant.test.psychographPresetId)
+  );
+
   useEffect(() => {
     fetch(`/api/superadmin/reports/${id}`)
       .then(res => res.json())
@@ -361,7 +368,12 @@ export default function ReportDetailPage() {
         setParticipant(data);
         if (data.test && data.test.sequence) {
           const seq = JSON.parse(data.test.sequence);
-          if (seq.length > 0) setSelectedTest('Psikogram');
+          const isSingle =
+            data.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
+            (!data.test?.jobPositionId && !data.test?.psychographPresetId);
+          if (seq.length > 0) {
+            setSelectedTest(role === 'client' && isSingle ? seq[0] : 'Psikogram');
+          }
         }
         setLoading(false);
       })
@@ -369,23 +381,47 @@ export default function ReportDetailPage() {
         console.error(err);
         setLoading(false);
       });
-  }, [id]);
+  }, [id, role]);
 
   useEffect(() => {
-    if (selectedTest) {
-      const normalizedForFetch = selectedTest === 'PAPI KOSTICK' ? 'PAPI_KOSTICK' : selectedTest;
-      fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normalizedForFetch)}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.questions) {
-            setQuestions(data.questions.sort((a: any, b: any) => a.id - b.id));
-          } else {
-            setQuestions([]);
-          }
-        })
-        .catch(err => console.error(err));
+    if (!selectedTest || selectedTest === 'Psikogram' || selectedTest === 'Proctoring') {
+      return;
     }
-  }, [selectedTest]);
+
+    // Khusus role client: jangan panggil /api/superadmin/questions (401 & rahasia soal);
+    // gunakan questionShells (hanya ID & testType) dari payload laporan untuk perhitungan skor akhir.
+    if (isClient) {
+      const shells: any[] = Array.isArray(participant?.questionShells) ? participant.questionShells : [];
+      const normalized = selectedTest === 'PAPI KOSTICK' ? 'PAPI_KOSTICK' : selectedTest;
+      const filtered = shells.filter((q: any) => {
+        const t = q.testType || '';
+        if (normalized === 'POWER' || normalized === 'POWER LEADER' || normalized === 'POWER_LEADER') {
+          return ['POWER', 'POWER LEADER', 'POWER_LEADER'].includes(t);
+        }
+        if (normalized === 'PAPI' || normalized === 'PAPI_KOSTICK' || normalized === 'PAPI KOSTICK') {
+          return ['PAPI', 'PAPI_KOSTICK', 'PAPI KOSTICK'].includes(t);
+        }
+        if (normalized === 'IST') return t.startsWith('IST');
+        if (normalized === 'CFIT') return t.startsWith('CFIT');
+        if (normalized === 'TIKI') return t.startsWith('TIKI');
+        return t === normalized;
+      });
+      setQuestions(filtered.sort((a: any, b: any) => a.id - b.id));
+      return;
+    }
+
+    const normalizedForFetch = selectedTest === 'PAPI KOSTICK' ? 'PAPI_KOSTICK' : selectedTest;
+    fetch(`/api/superadmin/questions?testType=${encodeURIComponent(normalizedForFetch)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.questions) {
+          setQuestions(data.questions.sort((a: any, b: any) => a.id - b.id));
+        } else {
+          setQuestions([]);
+        }
+      })
+      .catch(err => console.error(err));
+  }, [selectedTest, isClient, participant]);
 
   // Role check: superadmin, psikolog, tester, client
   useEffect(() => {
@@ -1329,6 +1365,9 @@ export default function ReportDetailPage() {
   const renderQuestionAnswersGrid = () => {
     if (questions.length === 0) return null;
 
+    // Khusus role Client: kunci total rincian lembar jawaban & kunci jawaban (langsung hasil akhir saja)
+    if (isClient) return null;
+
     if (!canViewAnswerKeys) {
       return (
         <div style={{ background: '#FFFFFF', padding: '1.25rem 1.5rem', borderRadius: '16px', border: '1px solid #E2E8F0', marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
@@ -1624,16 +1663,21 @@ export default function ReportDetailPage() {
       <div className="section-header" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <Link 
-            href={participant?.testId || participant?.test?.id ? `/superadmin/reports/batch/${participant.testId || participant.test.id}` : '/superadmin/reports'} 
+            href={
+              isClient
+                ? (participant?.testId || participant?.test?.id ? `/client/reports/batch/${participant.testId || participant.test.id}` : '/client/reports')
+                : (participant?.testId || participant?.test?.id ? `/superadmin/reports/batch/${participant.testId || participant.test.id}` : '/superadmin/reports')
+            } 
             style={{ display: 'inline-block', marginBottom: '1rem', color: '#0d9488', textDecoration: 'none', fontWeight: 600 }}
           >
             &larr; Kembali ke Daftar Laporan
           </Link>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1E293B', marginBottom: '0.25rem' }}>
-            Detail Jawaban: {participant.user.name}
+            {isClient ? `Hasil Akhir Asesmen: ${participant.user.name}` : `Detail Jawaban: ${participant.user.name}`}
           </h2>
           <p style={{ color: '#64748B' }}>
-            {(participant.test?.title?.split('-')[0]?.trim() || participant.jobPosition?.name || participant.test?.jobPosition?.name || 'Posisi General')} &bull; Dikerjakan pada {getExamDate() ? getExamDate()!.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'}
+            {isClient && participant.test?.client?.name ? `${participant.test.client.name} • ` : ''}
+            {(isSingleTestSession ? 'Tes Mandiri (Single Test)' : (participant.test?.title?.split('-')[0]?.trim() || participant.jobPosition?.name || participant.test?.jobPosition?.name || 'Posisi General'))} &bull; Dikerjakan pada {getExamDate() ? getExamDate()!.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'}
           </p>
         </div>
         
@@ -1680,7 +1724,9 @@ export default function ReportDetailPage() {
                 onChange={(e) => setSelectedTest(e.target.value)}
                 style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #CBD5E1', outline: 'none', background: '#fff', fontWeight: 500, color: '#1E293B', cursor: 'pointer' }}
               >
-                <option value="Psikogram">Psikogram</option>
+                {!(isClient && isSingleTestSession) && (
+                  <option value="Psikogram">Psikogram</option>
+                )}
                 {sequence.map((testName: string) => (
                   <option key={testName} value={testName}>{testName}</option>
                 ))}
@@ -1699,6 +1745,7 @@ export default function ReportDetailPage() {
                 <h3 style={{ margin: 0, fontSize: '15px', color: '#0F172A', fontWeight: 700 }}>
                   1. Profil Aspek Psikologis & Plotting Grey Area
                 </h3>
+                {!isClient && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1724,6 +1771,7 @@ export default function ReportDetailPage() {
                 >
                   <span>Hitung Ulang & Sync Psikogram</span>
                 </button>
+                )}
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
@@ -1826,8 +1874,8 @@ export default function ReportDetailPage() {
                                                                     value={score}
                                                                     checked={finalScore === score}
                                                                     onChange={() => handleScoreOverride(aspectName, score)}
-                                                                    disabled={role === 'tester'}
-                                                                    style={{ cursor: role === 'tester' ? 'not-allowed' : 'pointer', width: '16px', height: '16px', accentColor: '#3B82F6' }}
+                                                                    disabled={isReadOnly}
+                                                                    style={{ cursor: isReadOnly ? 'not-allowed' : 'pointer', width: '16px', height: '16px', accentColor: '#3B82F6' }}
                                                                 />
                                                             </div>
                                                         </td>
@@ -1865,8 +1913,8 @@ export default function ReportDetailPage() {
                         <textarea 
                             value={reviewDinamika.intelegensi}
                             onChange={(e) => setReviewDinamika({...reviewDinamika, intelegensi: e.target.value})}
-                            disabled={role === 'tester'}
-                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: role === 'tester' ? '#F8FAFC' : 'white', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                            disabled={isReadOnly}
+                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: isReadOnly ? '#F8FAFC' : 'white', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                             placeholder="Uraian dinamika intelegensi..."
                         />
                     </div>
@@ -1875,8 +1923,8 @@ export default function ReportDetailPage() {
                         <textarea 
                             value={reviewDinamika.kepribadian}
                             onChange={(e) => setReviewDinamika({...reviewDinamika, kepribadian: e.target.value})}
-                            disabled={role === 'tester'}
-                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: role === 'tester' ? '#F8FAFC' : 'white', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                            disabled={isReadOnly}
+                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: isReadOnly ? '#F8FAFC' : 'white', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                             placeholder="Uraian dinamika kepribadian..."
                         />
                     </div>
@@ -1885,8 +1933,8 @@ export default function ReportDetailPage() {
                         <textarea 
                             value={reviewDinamika.sikapKerja}
                             onChange={(e) => setReviewDinamika({...reviewDinamika, sikapKerja: e.target.value})}
-                            disabled={role === 'tester'}
-                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: role === 'tester' ? '#F8FAFC' : 'white', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                            disabled={isReadOnly}
+                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: isReadOnly ? '#F8FAFC' : 'white', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                             placeholder="Uraian pola sikap kerja..."
                         />
                     </div>
@@ -1895,8 +1943,8 @@ export default function ReportDetailPage() {
                         <textarea 
                             value={reviewDinamika.kepemimpinan}
                             onChange={(e) => setReviewDinamika({...reviewDinamika, kepemimpinan: e.target.value})}
-                            disabled={role === 'tester'}
-                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: role === 'tester' ? '#F8FAFC' : 'white', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                            disabled={isReadOnly}
+                            style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: isReadOnly ? '#F8FAFC' : 'white', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                             placeholder="Uraian potensi kepemimpinan..."
                         />
                     </div>
@@ -1906,8 +1954,8 @@ export default function ReportDetailPage() {
                     <textarea 
                         value={reviewDinamika.kesimpulan}
                         onChange={(e) => setReviewDinamika({...reviewDinamika, kesimpulan: e.target.value})}
-                        disabled={role === 'tester'}
-                        style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: role === 'tester' ? '#F8FAFC' : 'white', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                        disabled={isReadOnly}
+                        style={{ width: '100%', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', resize: 'vertical', background: isReadOnly ? '#F8FAFC' : 'white', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                         placeholder="Kesimpulan keseluruhan..."
                     />
                 </div>
@@ -1920,8 +1968,8 @@ export default function ReportDetailPage() {
                     <textarea 
                         value={reviewKelebihan}
                         onChange={(e) => setReviewKelebihan(e.target.value)}
-                        disabled={role === 'tester'}
-                        style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '8px', border: '1px solid #A7F3D0', background: role === 'tester' ? '#F8FAFC' : '#F0FDF4', fontSize: '14px', resize: 'vertical', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                        disabled={isReadOnly}
+                        style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '8px', border: '1px solid #A7F3D0', background: isReadOnly ? '#F8FAFC' : '#F0FDF4', fontSize: '14px', resize: 'vertical', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                         placeholder="+ Kelebihan 1&#10;+ Kelebihan 2"
                     />
                 </div>
@@ -1930,14 +1978,15 @@ export default function ReportDetailPage() {
                     <textarea 
                         value={reviewKelemahan}
                         onChange={(e) => setReviewKelemahan(e.target.value)}
-                        disabled={role === 'tester'}
-                        style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '8px', border: '1px solid #FECACA', background: role === 'tester' ? '#F8FAFC' : '#FEF2F2', fontSize: '14px', resize: 'vertical', cursor: role === 'tester' ? 'not-allowed' : 'auto' }}
+                        disabled={isReadOnly}
+                        style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '8px', border: '1px solid #FECACA', background: isReadOnly ? '#F8FAFC' : '#FEF2F2', fontSize: '14px', resize: 'vertical', cursor: isReadOnly ? 'not-allowed' : 'auto' }}
                         placeholder="- Kelemahan 1&#10;- Kelemahan 2"
                     />
                 </div>
             </div>
 
-            {/* Pengesahan & Kredensial Psikolog Pemeriksa */}
+            {/* Pengesahan & Kredensial Psikolog Pemeriksa (Disembunyikan di portal Client) */}
+            {!isClient && (
             <div style={{ background: 'white', borderRadius: '12px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', padding: '24px', borderLeft: '4px solid #4F46E5' }}>
                 <div style={{ marginBottom: '16px' }}>
                     <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#1E293B' }}>Pengesahan & Kredensial Psikolog Pemeriksa</h4>
@@ -2023,19 +2072,24 @@ export default function ReportDetailPage() {
                     </div>
                 </div>
             </div>
+            )}
 
             {/* Action Buttons */}
             <div style={{ background: 'white', borderRadius: '12px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', borderTop: '4px solid #0d9488' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                        <div style={{ fontSize: '15px', fontWeight: 800, color: '#1E293B', marginBottom: '4px' }}>Rekomendasi Psikolog Assessor:</div>
-                        <div style={{ fontSize: '13px', color: '#64748B' }}>Kesimpulan akhir kandidat berdasarkan hasil evaluasi.</div>
+                        <div style={{ fontSize: '15px', fontWeight: 800, color: '#1E293B', marginBottom: '4px' }}>
+                            {isClient ? 'Kesimpulan / Rekomendasi Akhir:' : 'Rekomendasi Psikolog Assessor:'}
+                        </div>
+                        <div style={{ fontSize: '13px', color: '#64748B' }}>
+                            {isClient ? 'Hasil klasifikasi akhir kandidat berdasarkan kalkulasi sistem.' : 'Kesimpulan akhir kandidat berdasarkan hasil evaluasi.'}
+                        </div>
                     </div>
                     <select 
                         value={reviewRekomendasi}
                         onChange={(e) => setReviewRekomendasi(e.target.value)}
-                        disabled={role === 'tester'}
-                        style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: 700, minWidth: '250px', background: '#F8FAFC', cursor: role === 'tester' ? 'not-allowed' : 'pointer' }}
+                        disabled={isReadOnly}
+                        style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '14px', fontWeight: 700, minWidth: '250px', background: '#F8FAFC', cursor: isReadOnly ? 'not-allowed' : 'pointer' }}
                     >
                         <option value="DISARANKAN">DISARANKAN</option>
                         <option value="DIPERTIMBANGKAN">DIPERTIMBANGKAN</option>
@@ -2045,7 +2099,8 @@ export default function ReportDetailPage() {
                 
                 <div style={{ height: '1px', background: '#E2E8F0', width: '100%' }}></div>
                 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: isClient ? 'flex-end' : 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                    {!isClient && (
                     <div>
                         <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Status Evaluasi Saat Ini</div>
                         <div style={{ fontSize: '14px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px',
@@ -2054,6 +2109,7 @@ export default function ReportDetailPage() {
                             {reviewStatus === 'RELEASED' ? 'Telah Diperiksa & Dirilis' : reviewStatus === 'WAITING_QC' ? 'Selesai Evaluasi (Menunggu QC)' : 'Draft (Proses Evaluasi)'}
                         </div>
                     </div>
+                    )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', position: 'relative' }}>
                         {saveMessage && <span style={{ fontSize: '14px', color: '#047857', fontWeight: 600 }}>{saveMessage}</span>}
                         
@@ -2245,7 +2301,7 @@ export default function ReportDetailPage() {
                             )}
                         </div>
                         
-                        {role !== 'tester' && (
+                        {!isReadOnly && (
                           <>
                             {/* Tombol Simpan Draft */}
                             <button 
@@ -2881,7 +2937,7 @@ export default function ReportDetailPage() {
                       </div>
                     </div>
                   </div>
-                ) : (
+                ) : isClient ? null : (
                   <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
                     <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>
                       🔒

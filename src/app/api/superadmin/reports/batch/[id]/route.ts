@@ -46,7 +46,8 @@ export async function GET(
 
     // Role-based authorization
     if (userRole === 'client') {
-      if (test.clientId !== (session.user as any).id) {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      if (isNaN(clientId) || test.clientId !== clientId) {
         return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki akses ke batch ini' }, { status: 403 });
       }
     }
@@ -83,7 +84,13 @@ export async function GET(
           }
         },
         jobPosition: true,
-        psychoResults: true
+        psychoResults: true,
+        rawResults: {
+          select: { testType: true }
+        },
+        answers: {
+          select: { question: { select: { testType: true } } }
+        }
       },
       orderBy: { id: 'asc' }
     });

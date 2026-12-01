@@ -39,8 +39,8 @@ export async function GET(
     }
 
     const userRole = (session.user as any).role;
-    if (!['superadmin', 'psikolog'].includes(userRole)) {
-      return NextResponse.json({ error: 'Forbidden: Akses laporan khusus Superadmin dan Psikolog' }, { status: 403 });
+    if (!['superadmin', 'psikolog', 'client'].includes(userRole)) {
+      return NextResponse.json({ error: 'Forbidden: Anda tidak memiliki akses untuk mengunduh laporan ini' }, { status: 403 });
     }
 
     const params = await context.params;
@@ -74,6 +74,14 @@ export async function GET(
 
     if (!participant) {
       return NextResponse.json({ error: 'Participant not found' }, { status: 404 });
+    }
+
+    // Strict ownership check for client role
+    if (userRole === 'client') {
+      const clientId = parseInt(String((session.user as any).id), 10);
+      if (isNaN(clientId) || participant.test?.clientId !== clientId) {
+        return NextResponse.json({ error: 'Forbidden: Laporan ini bukan milik akun perusahaan Anda' }, { status: 403 });
+      }
     }
 
     // Role check for assigned batches if role is psikolog

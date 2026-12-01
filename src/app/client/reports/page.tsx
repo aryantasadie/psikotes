@@ -2,15 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Calendar, 
-  Users, 
-  Search, 
-  Eye, 
-  Loader2, 
+import {
+  Calendar,
+  Users,
+  Search,
+  Eye,
+  Loader2,
   Layers,
   CheckCircle2,
   FileText,
+  Building2,
   X
 } from 'lucide-react';
 import { isParticipantCompleted, parseSequence } from '@/lib/testCompletion';
@@ -38,18 +39,17 @@ interface BatchSessionGroup {
   title: string;
   startDate?: string | null;
   jobPositionName: string;
+  isSingleTest: boolean;
   clientName: string;
-  assignedTesters: string[];
-  assignedPsikologs: string[];
   psikograms: string[];
   batteryTestStr: string;
   sequence: string[];
   totalParticipants: number;
   completedParticipants: number;
-  completedReports: number;
 }
 
 export default function ClientReportsPage() {
+  const [clientInfo, setClientInfo] = useState<{ id: number; name: string; username: string } | null>(null);
   const [participants, setParticipants] = useState<any[]>([]);
   const [assignedTests, setAssignedTests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +58,7 @@ export default function ClientReportsPage() {
   const [participantResults, setParticipantResults] = useState<any[]>([]);
   const [searchingParticipants, setSearchingParticipants] = useState(false);
 
-  // Debounced server search for participants across batches
+  // Debounced server search for participants strictly within this client's batches
   useEffect(() => {
     if (searchMode !== 'participant') return;
 
@@ -71,7 +71,7 @@ export default function ClientReportsPage() {
 
     setSearchingParticipants(true);
     const timer = setTimeout(() => {
-      fetch(`/api/superadmin/reports/search-participant?q=${encodeURIComponent(trimmed)}`)
+      fetch(`/api/client/reports/search-participant?q=${encodeURIComponent(trimmed)}`)
         .then(res => res.json())
         .then(data => {
           setParticipantResults(data.participants || []);
@@ -88,14 +88,15 @@ export default function ClientReportsPage() {
 
   const fetchReportsData = () => {
     setLoading(true);
-    fetch('/api/superadmin/reports')
+    fetch('/api/client/reports')
       .then(res => res.json())
       .then(data => {
         if (data && typeof data === 'object' && !Array.isArray(data)) {
+          setClientInfo(data.client || null);
           setParticipants(data.participants || []);
           setAssignedTests(data.assignedTests || []);
         } else {
-          setParticipants(Array.isArray(data) ? data : []);
+          setParticipants([]);
           setAssignedTests([]);
         }
         setLoading(false);
@@ -110,21 +111,26 @@ export default function ClientReportsPage() {
     fetchReportsData();
   }, []);
 
-  // Group participants by Batch Session
+  // Group participants by Batch Session (strictly owned by this client)
   const batchesMap = new Map<number, BatchSessionGroup>();
 
   assignedTests.forEach(test => {
     const testId = test.id;
     const title = test.title || 'Sesi Tanpa Judul';
     const startDate = test.startDate;
-    const clientName = test.client?.name || 'Perusahaan';
-    const jobPositionName = test.jobPosition?.name || title.split('-')[0]?.trim() || 'General';
+    const clientName = test.client?.name || clientInfo?.name || 'Perusahaan';
+    const isSingleTest =
+      test.specification === 'Tes Bebas (Tanpa Psikogram)' ||
+      (!test.jobPositionId && !test.psychographPresetId);
+    const jobPositionName = isSingleTest
+      ? 'Tes Mandiri (Single Test)'
+      : (test.jobPosition?.name || title.split('-')[0]?.trim() || 'Standar Umum');
 
     const testToolsArr = parseSequence(test.sequence);
     const batteryTestStr = testToolsArr.length > 0 ? testToolsArr.join(' + ') : 'Standar';
 
     const initialPsikograms: string[] = [];
-    if (test.jobPosition?.name) {
+    if (!isSingleTest && test.jobPosition?.name) {
       initialPsikograms.push(test.jobPosition.name);
     }
 
@@ -133,64 +139,28 @@ export default function ClientReportsPage() {
       title,
       startDate,
       jobPositionName,
+      isSingleTest,
       clientName,
-      assignedTesters: test.assignedTesters || [],
-      assignedPsikologs: test.assignedPsikologs || [],
       psikograms: initialPsikograms,
       batteryTestStr,
       sequence: testToolsArr,
       totalParticipants: 0,
       completedParticipants: 0,
-      completedReports: 0
     });
   });
 
   participants.forEach(p => {
     const testId = p.testId || p.test?.id || 0;
-    
-    let b = batchesMap.get(testId);
-    if (!b) {
-      const testObj = p.test || {};
-      const title = testObj.title || 'Sesi Tanpa Judul';
-      const startDate = p.startTime || testObj.startDate;
-      const clientName = testObj.client?.name || 'Perusahaan';
-      const jobPositionName = p.jobPosition?.name || testObj.jobPosition?.name || title.split('-')[0]?.trim() || 'General';
+    const b = batchesMap.get(testId);
+    if (!b) return;
 
-      const testToolsArr = parseSequence(testObj.sequence);
-      const batteryTestStr = testToolsArr.length > 0 ? testToolsArr.join(' + ') : 'Standar';
-
-      const initialPsikograms: string[] = [];
-      if (p.jobPosition?.name) initialPsikograms.push(p.jobPosition.name);
-      else if (testObj.jobPosition?.name) initialPsikograms.push(testObj.jobPosition.name);
-
-      b = {
-        id: testId,
-        title,
-        startDate,
-        jobPositionName,
-        clientName,
-        assignedTesters: testObj.assignedTesters || [],
-        assignedPsikologs: testObj.assignedPsikologs || [],
-        psikograms: initialPsikograms,
-        batteryTestStr,
-        sequence: testToolsArr,
-        totalParticipants: 0,
-        completedParticipants: 0,
-        completedReports: 0
-      };
-      batchesMap.set(testId, b);
-    }
-
-    if (p.jobPosition?.name && !b.psikograms.includes(p.jobPosition.name)) {
+    if (!b.isSingleTest && p.jobPosition?.name && !b.psikograms.includes(p.jobPosition.name)) {
       b.psikograms.push(p.jobPosition.name);
     }
 
     b.totalParticipants += 1;
     if (isParticipantCompleted(p, b.sequence || [])) {
       b.completedParticipants += 1;
-    }
-    if (p.psychoResults && ['REVIEWED', 'RELEASED'].includes(p.psychoResults.status)) {
-      b.completedReports += 1;
     }
   });
 
@@ -207,13 +177,23 @@ export default function ClientReportsPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">
-          Hasil & Laporan Asesmen
-        </h2>
-        <p className="text-sm text-slate-500">
-          Tinjau progres pengerjaan ujian kandidat, kelengkapan sesi, dan unduh laporan psikogram
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            Hasil & Laporan Asesmen
+          </h2>
+          <p className="text-sm text-slate-500">
+            Tinjau progres pengerjaan ujian kandidat dan lihat hasil akhir asesmen secara langsung
+          </p>
+        </div>
+
+        {clientInfo && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-semibold self-start sm:self-auto">
+            <Building2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <span>{clientInfo.name}</span>
+            <span className="text-teal-600 font-mono text-[11px]">(@{clientInfo.username})</span>
+          </div>
+        )}
       </div>
 
       {/* Main Batch Table Card */}
@@ -222,17 +202,17 @@ export default function ClientReportsPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <CardTitle className="text-base font-bold text-slate-900">
-                {searchMode === 'batch' ? 'Daftar Proyek / Batch Sesi Asesmen' : 'Pencarian Kandidat Lintas Proyek'}
+                {searchMode === 'batch' ? 'Daftar Batch Sesi Asesmen Anda' : 'Pencarian Kandidat Lintas Batch'}
               </CardTitle>
               <CardDescription className="text-xs text-slate-500">
-                {searchMode === 'batch' 
-                  ? 'Seluruh proyek asesmen aktif, jumlah kandidat, dan riwayat status kelulusan'
-                  : 'Cari kandidat spesifik berdasarkan nama atau username untuk langsung membuka laporan'}
+                {searchMode === 'batch'
+                  ? 'Seluruh sesi asesmen milik perusahaan Anda beserta progres penyelesaian kandidat'
+                  : 'Cari kandidat spesifik berdasarkan nama lengkap atau username untuk langsung membuka hasil akhir'}
               </CardDescription>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Tombol Switch Mode: Cari Batch (Proyek) vs Cari Peserta (Orang) */}
+              {/* Tombol Switch Mode: Cari Batch vs Cari Peserta */}
               <div className="inline-flex p-1 bg-slate-100 rounded-lg border border-slate-200">
                 <button
                   type="button"
@@ -266,12 +246,12 @@ export default function ClientReportsPage() {
                 </button>
               </div>
 
-              {/* Input Pencarian dengan tombol bersihkan (X) */}
+              {/* Input Pencarian */}
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <Input 
-                  type="text" 
-                  placeholder={searchMode === 'batch' ? 'Cari batch atau jabatan…' : 'Ketik nama / username kandidat…'} 
+                <Input
+                  type="text"
+                  placeholder={searchMode === 'batch' ? 'Cari batch atau jabatan…' : 'Ketik nama / username kandidat…'}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9 pr-8 h-9 text-xs"
@@ -298,40 +278,44 @@ export default function ClientReportsPage() {
                 <TableRow className="bg-slate-50 border-b border-slate-200">
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Nama & Akun Kandidat</TableHead>
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Asal Batch Ujian</TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Posisi / Jabatan</TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Status Tes</TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Status Evaluasi</TableHead>
+                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Posisi / Tipe Sesi</TableHead>
+                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Status Pengerjaan</TableHead>
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {searchingParticipants ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-slate-400 text-xs">
+                    <TableCell colSpan={5} className="text-center py-12 text-slate-400 text-xs">
                       <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-teal-600" />
-                      Mencari kandidat di seluruh batch…
+                      Mencari kandidat di seluruh batch Anda…
                     </TableCell>
                   </TableRow>
                 ) : search.trim().length < 2 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-slate-400 text-xs">
+                    <TableCell colSpan={5} className="text-center py-12 text-slate-400 text-xs">
                       <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                      <p className="font-semibold text-slate-600">Mode Pencarian Kandidat Lintas Proyek</p>
+                      <p className="font-semibold text-slate-600">Mode Pencarian Kandidat Lintas Batch</p>
                       <p className="text-[11px] text-slate-400 mt-0.5">Ketik minimal 2 huruf nama lengkap atau username kandidat pada kolom pencarian.</p>
                     </TableCell>
                   </TableRow>
                 ) : participantResults.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-slate-400 text-xs">
+                    <TableCell colSpan={5} className="text-center py-12 text-slate-400 text-xs">
                       Tidak ada kandidat yang cocok dengan kata kunci &quot;{search}&quot;.
                     </TableCell>
                   </TableRow>
                 ) : (
                   participantResults.map((p) => {
-                    const isCompleted = p.status === 'completed';
-                    const isReviewed = p.psychoResults?.status === 'RELEASED' || p.psychoResults?.status === 'REVIEWED';
+                    const seq = parseSequence(p.test?.sequence);
+                    const isCompleted = isParticipantCompleted(p, seq);
                     const batchTitle = p.test?.title || 'Sesi Tanpa Judul';
-                    const positionName = p.jobPosition?.name || p.test?.jobPosition?.name || 'Standar';
+                    const isSingle =
+                      p.test?.specification === 'Tes Bebas (Tanpa Psikogram)' ||
+                      (!p.test?.jobPositionId && !p.test?.psychographPresetId);
+                    const positionName = isSingle
+                      ? 'Tes Mandiri (Single Test)'
+                      : (p.jobPosition?.name || p.test?.jobPosition?.name || 'Standar');
 
                     return (
                       <TableRow key={p.id} className="hover:bg-slate-50/70 transition-colors">
@@ -358,22 +342,12 @@ export default function ClientReportsPage() {
                         </TableCell>
 
                         <TableCell>
-                          <Badge 
-                            variant={isCompleted ? "success" : (p.status === 'in_progress' ? "warning" : "secondary")}
+                          <Badge
+                            variant={isCompleted ? 'success' : (p.status === 'in_progress' ? 'warning' : 'secondary')}
                             className="text-xs font-semibold gap-1 whitespace-nowrap"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             <span>{isCompleted ? 'Selesai Tes' : (p.status === 'in_progress' ? 'Sedang Tes' : 'Belum Mulai')}</span>
-                          </Badge>
-                        </TableCell>
-
-                        <TableCell>
-                          <Badge 
-                            variant={isReviewed ? "success" : (isCompleted ? "warning" : "secondary")}
-                            className="text-xs font-semibold gap-1 whitespace-nowrap"
-                          >
-                            <FileText className="w-3 h-3" />
-                            <span>{isReviewed ? 'Laporan Rilis' : (isCompleted ? 'Menunggu Review' : 'Belum Ada')}</span>
                           </Badge>
                         </TableCell>
 
@@ -382,7 +356,7 @@ export default function ClientReportsPage() {
                             <Button asChild size="sm" className="h-8 px-3 text-xs gap-1 bg-teal-600 hover:bg-teal-700">
                               <Link href={`/client/reports/${p.id}`}>
                                 <FileText className="w-3.5 h-3.5" />
-                                <span>Lihat Laporan</span>
+                                <span>Lihat Hasil</span>
                               </Link>
                             </Button>
                             <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs gap-1 text-slate-700">
@@ -404,12 +378,12 @@ export default function ClientReportsPage() {
               <TableHeader className="sticky top-0 z-20 bg-slate-50 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
                 <TableRow className="bg-slate-50 border-b border-slate-200">
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Nama Batch & Tanggal</TableHead>
-                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Psikogram</TableHead>
+                  <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Psikogram / Tipe</TableHead>
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5">Battery Test</TableHead>
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5 text-center whitespace-nowrap">
                     <div className="flex flex-col items-center">
                       <span>Progres Kandidat</span>
-                      <span className="text-[10px] text-slate-400 font-normal lowercase tracking-normal">Total • Tes • Laporan</span>
+                      <span className="text-[10px] text-slate-400 font-normal lowercase tracking-normal">Total • Selesai Tes</span>
                     </div>
                   </TableHead>
                   <TableHead className="sticky top-0 z-20 bg-slate-50 font-bold text-xs uppercase text-slate-500 py-3.5 text-right">Aksi</TableHead>
@@ -420,13 +394,13 @@ export default function ClientReportsPage() {
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-10 text-slate-400 text-sm">
                       <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-teal-600" />
-                      Memuat daftar batch laporan asesmen…
+                      Memuat daftar batch hasil asesmen…
                     </TableCell>
                   </TableRow>
                 ) : filteredBatches.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-10 text-slate-400 text-sm">
-                      Belum ada batch ujian atau asesmen yang terdaftar untuk akun Anda.
+                      Belum ada batch ujian atau asesmen yang terdaftar untuk akun perusahaan Anda.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -434,7 +408,7 @@ export default function ClientReportsPage() {
                     <TableRow key={b.id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Nama Batch & Tanggal */}
                       <TableCell className="py-3">
-                        <div className="flex flex-col gap-0.5 max-w-[240px]">
+                        <div className="flex flex-col gap-0.5 max-w-[260px]">
                           <span className="text-xs font-bold text-slate-900 leading-snug">{b.title}</span>
                           <div className="flex items-center gap-1 text-[11px] text-slate-400">
                             <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
@@ -445,10 +419,14 @@ export default function ClientReportsPage() {
                         </div>
                       </TableCell>
 
-                      {/* Psikogram */}
+                      {/* Psikogram / Tipe */}
                       <TableCell className="py-3">
-                        <div className="flex flex-wrap gap-1 max-w-[180px]">
-                          {b.psikograms && b.psikograms.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 max-w-[190px]">
+                          {b.isSingleTest ? (
+                            <Badge variant="outline" className="text-[11px] font-semibold bg-amber-50 text-amber-800 border-amber-200 py-0.5 px-2">
+                              Tes Mandiri (Single Test)
+                            </Badge>
+                          ) : b.psikograms && b.psikograms.length > 0 ? (
                             b.psikograms.map((psi, i) => (
                               <Badge key={i} variant="outline" className="text-[11px] font-semibold bg-purple-50 text-purple-700 border-purple-200 py-0.5 px-2">
                                 {psi}
@@ -483,31 +461,21 @@ export default function ClientReportsPage() {
                       {/* Progres Kandidat */}
                       <TableCell className="text-center py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 p-1 bg-slate-50/80 rounded-lg border border-slate-200/60 shadow-2xs">
-                          <span 
+                          <span
                             className="text-xs font-bold text-slate-800 font-mono bg-slate-100 px-2 py-0.5 rounded border border-slate-200"
                             title={`Total Kandidat: ${b.totalParticipants}`}
                           >
                             {b.totalParticipants}
                           </span>
-                          <span 
+                          <span
                             className={`inline-flex items-center justify-center text-xs font-bold font-mono px-2 py-0.5 rounded min-w-[28px] ${
-                              b.completedParticipants > 0 
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                              b.completedParticipants > 0
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-400 border border-slate-200'
                             }`}
                             title={`Kandidat Selesai Tes: ${b.completedParticipants}`}
                           >
                             {b.completedParticipants}
-                          </span>
-                          <span 
-                            className={`inline-flex items-center justify-center text-xs font-bold font-mono px-2 py-0.5 rounded min-w-[28px] ${
-                              b.completedReports > 0 
-                                ? 'bg-blue-50 text-blue-700 border border-blue-200' 
-                                : 'bg-slate-100 text-slate-400 border border-slate-200'
-                            }`}
-                            title={`Laporan Selesai Dibuat: ${b.completedReports}`}
-                          >
-                            {b.completedReports}
                           </span>
                         </div>
                       </TableCell>
