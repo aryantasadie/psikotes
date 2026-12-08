@@ -23,8 +23,11 @@ import {
   ShieldAlert,
   Power,
   XCircle,
-  AlertCircle
+  AlertCircle,
+  Award
 } from 'lucide-react';
+import Link from 'next/link';
+import { getCertificateById, getMatchingCertificatesForSequence, parseCertificates } from '@/lib/certificates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -711,11 +714,11 @@ export default function SchedulePage() {
                               <div className="flex items-center gap-1 shrink-0 ml-1">
                                 {isChecked ? (
                                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-200/80 text-teal-900 font-bold">
-                                    {selectedSubtests.length} Subtes ▾
+                                    {selectedSubtests.length === subtestIds.length ? 'Full' : `${selectedSubtests.length} Subtes`} ▾
                                   </span>
                                 ) : (
                                   <span className="text-[10px] text-slate-400 font-normal">
-                                    Pilih ▾
+                                    Full / Satuan ▾
                                   </span>
                                 )}
                               </div>
@@ -769,6 +772,32 @@ export default function SchedulePage() {
                     </div>
                   </div>
                 )}
+
+                {/* Indikator Auto-Link Sertifikat */}
+                {(() => {
+                  const selectedJob = jobPositions.find((j) => String(j.id) === String(selectedJobPositionId));
+                  const jobCertIds = parseCertificates(selectedJob?.certificates);
+                  const matchedFromTools = getMatchingCertificatesForSequence(selectedCustomTools).map((c) => c.id);
+                  const allCertIds = Array.from(new Set([...jobCertIds, ...matchedFromTools]));
+                  if (allCertIds.length === 0) return null;
+                  return (
+                    <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Award className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <div className="text-xs text-emerald-900">
+                          <span className="font-bold">Terhubung ke Sertifikat: </span>
+                          {allCertIds.map((cid) => getCertificateById(cid)?.name || cid).join(', ')}
+                        </div>
+                      </div>
+                      <Link
+                        href="/superadmin/certificates"
+                        className="text-[11px] font-semibold text-emerald-800 hover:underline shrink-0"
+                      >
+                        Lihat Template →
+                      </Link>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Klien & Tanggal */}
@@ -1618,8 +1647,67 @@ export default function SchedulePage() {
               </p>
             </DialogHeader>
 
-            <div className="py-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="py-3 space-y-3">
+              {/* Pilihan Cepat Mode Full vs Satuan */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                  Mode Cepat — Paket Full
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {activeSubtestModal === 'TIKI' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const others = selectedCustomTools.filter(t => !SUBTEST_CONFIG.TIKI.subtests.some(s => s.id === t));
+                          setSelectedCustomTools([...others, 'TIKI 1', 'TIKI 2', 'TIKI 3', 'TIKI 4']);
+                        }}
+                        className="flex-1 min-w-[160px] text-left p-2.5 rounded-lg border border-teal-300 bg-teal-50/70 hover:bg-teal-100/70 transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-teal-900">Full IQ TIKI-T (1–4)</span>
+                          <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold bg-teal-600 text-white px-1.5 py-0.5 rounded-full">
+                            <Award className="w-2.5 h-2.5" /> Sertifikat
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-teal-700 mt-0.5">TIKI 1, 2, 3, 4 — otomatis terhubung ke Sertifikat IQ TIKI-T</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectAllSubtests(SUBTEST_CONFIG.TIKI.subtests.map(s => s.id))}
+                        className="flex-1 min-w-[140px] text-left p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 transition-colors cursor-pointer"
+                      >
+                        <div className="text-xs font-bold text-slate-800">Full Semua (1,2,3,4,6)</div>
+                        <p className="text-[10px] text-slate-500 mt-0.5">Seluruh 5 subtes TIKI + Sertifikat IQ</p>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => selectAllSubtests(SUBTEST_CONFIG[activeSubtestModal].subtests.map(s => s.id))}
+                      className="w-full text-left p-2.5 rounded-lg border border-teal-300 bg-teal-50/70 hover:bg-teal-100/70 transition-colors cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-teal-900">
+                          Full Paket {activeSubtestModal} ({SUBTEST_CONFIG[activeSubtestModal].subtests.length} Subtes)
+                        </div>
+                        <p className="text-[10px] text-teal-700 mt-0.5">
+                          Pilih semua subtes {activeSubtestModal} sekaligus
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold text-teal-800 bg-teal-200/70 px-2 py-0.5 rounded-full">
+                        Pilih Full
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  Atau Pilih Satuan (Subtes Tertentu)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {SUBTEST_CONFIG[activeSubtestModal].subtests.map((subtest) => {
                   const isChecked = selectedCustomTools.includes(subtest.id);
                   return (
@@ -1646,6 +1734,7 @@ export default function SchedulePage() {
                     </label>
                   );
                 })}
+                </div>
               </div>
             </div>
 

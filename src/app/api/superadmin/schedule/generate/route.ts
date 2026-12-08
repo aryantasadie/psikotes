@@ -4,6 +4,11 @@ import { getServerSession } from 'next-auth';
 import bcrypt from 'bcryptjs';
 import { authOptions } from '@/lib/authOptions';
 import { generateSecurePassword } from '@/lib/passwordGenerator';
+import {
+  getCertificateById,
+  getMatchingCertificatesForSequence,
+  parseCertificates,
+} from '@/lib/certificates';
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -140,7 +145,32 @@ export async function POST(req: Request) {
     });
 
     const finalSequenceArr = Array.from(finalSet);
+
+    // Kumpulkan sertifikat dari JobPosition, body.certificates, dan auto-link berdasarkan alat tes terpilih
+    const linkedCertIds = new Set<string>([
+      ...parseCertificates(jobPosition?.certificates),
+      ...parseCertificates(body.certificates),
+    ]);
+
+    // Pastikan jika sertifikat sudah dipilih pada jabatan/sesi, modul syaratnya ikut dimasukkan ke sequence
+    linkedCertIds.forEach((certId) => {
+      const certDef = getCertificateById(certId);
+      if (certDef) {
+        certDef.requiredModules.forEach((mod) => {
+          if (!finalSequenceArr.includes(mod)) {
+            finalSequenceArr.push(mod);
+          }
+        });
+      }
+    });
+
+    // Auto-link sertifikat yang syarat modulnya terpenuhi oleh finalSequenceArr
+    getMatchingCertificatesForSequence(finalSequenceArr).forEach((cert) => {
+      linkedCertIds.add(cert.id);
+    });
+
     const testSequence = JSON.stringify(finalSequenceArr);
+    const certificatesJson = linkedCertIds.size > 0 ? JSON.stringify(Array.from(linkedCertIds)) : null;
 
     const startDate = sessionDate ? new Date(sessionDate) : new Date();
     const posTitle = positionName && positionName.trim() !== '' 
@@ -160,6 +190,7 @@ export async function POST(req: Request) {
         startDate: startDate,
         sequence: testSequence,
         psychographPresetId: jobPosition?.psychographPresetId || null,
+        certificates: certificatesJson,
         disableMedia: Boolean(disableMedia),
       }
     });

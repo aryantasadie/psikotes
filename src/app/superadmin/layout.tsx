@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Bell,
   History,
+  Award,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +38,7 @@ const SECTIONS = [
       { label: 'Penjadwalan & Sesi',    path: '/superadmin/schedule',      icon: CalendarDays },
       { label: 'Psikogram Jabatan',     path: '/superadmin/job-positions', icon: Target },
       { label: 'Kompetensi & Alat Tes', path: '/superadmin/psychograph',  icon: ClipboardList },
+      { label: 'Bank Sertifikat',       path: '/superadmin/certificates', icon: Award },
     ],
   },
   {
@@ -62,6 +64,7 @@ const PAGE_META: Record<string, { title: string; crumb: string }> = {
   '/superadmin/schedule':      { title: 'Penjadwalan & Sesi Ujian',    crumb: 'Penjadwalan & Sesi' },
   '/superadmin/job-positions': { title: 'Daftar Standar Psikogram Jabatan', crumb: 'Psikogram Jabatan' },
   '/superadmin/psychograph':   { title: 'Kompetensi & Alat Tes',       crumb: 'Kompetensi & Alat Tes' },
+  '/superadmin/certificates':  { title: 'Bank Sertifikat & Template',  crumb: 'Bank Sertifikat' },
   '/superadmin/reports':       { title: 'Hasil & Laporan',             crumb: 'Hasil & Laporan' },
   '/superadmin/live-stream':   { title: 'Monitoring Peserta Tes',      crumb: 'Monitoring Tes' },
   '/superadmin/proctor':       { title: 'Log Pengawasan',              crumb: 'Log Pengawasan' },

@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Award, CheckCircle2, ExternalLink } from 'lucide-react';
+import { CERTIFICATE_CATALOG, parseCertificates } from '@/lib/certificates';
 
 /* ─── Constants ─────────────────────────────────────────── */
 const SCORE_LABELS = [
@@ -59,6 +61,7 @@ export default function JobPositionBuilder() {
   const [flatAspects, setFlatAspects]       = useState<string[]>([]);
   const [aspectDescriptions, setAspectDescriptions] = useState<Record<string, string>>({});
   const [grayAreas, setGrayAreas]           = useState<Record<string, { targetScore: number }>>({});
+  const [selectedCertificates, setSelectedCertificates] = useState<string[]>([]);
   const [saving, setSaving]                 = useState(false);
   const [error, setError]                   = useState('');
   const [editId, setEditId]                 = useState<number | null>(null);
@@ -181,6 +184,9 @@ export default function JobPositionBuilder() {
           d.grayAreas.forEach((ga: any) => { map[ga.parameter] = { targetScore: ga.targetScore }; });
           setGrayAreas(map);
         }
+        if (d.certificates) {
+          setSelectedCertificates(parseCertificates(d.certificates));
+        }
         if (d.psychographPreset) {
           setPresets(prev => {
             const idx = prev.findIndex(p => p.id === d.psychographPreset.id);
@@ -250,6 +256,7 @@ export default function JobPositionBuilder() {
       name: name.trim(), 
       description: description.trim(), 
       psychographPresetId: finalPresetId,
+      certificates: selectedCertificates,
       grayAreas: flatAspects.map(a => ({ parameter: a, targetScore: grayAreas[a]?.targetScore || 3 })),
     };
     if (fromClientId && !editId) {
@@ -330,6 +337,77 @@ export default function JobPositionBuilder() {
               Memilih template akan memuat semua aspek penilaian aktif untuk dikonfigurasi standar minimum-nya.
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* ── Sertifikat Output (Multi-Select) ── */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-teal-600" />
+              Sertifikat Output (Opsional — Bisa Pilih Lebih Dari Satu)
+            </p>
+            <p className="text-[12px] text-slate-400 mt-0.5">
+              Centang sertifikat yang ingin diterbitkan otomatis untuk peserta pada standar jabatan ini.
+            </p>
+          </div>
+          <Link
+            href="/superadmin/certificates"
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            Lihat Template Sertifikat
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {CERTIFICATE_CATALOG.map((cert) => {
+            const isChecked = selectedCertificates.includes(cert.id);
+            return (
+              <label
+                key={cert.id}
+                className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                  isChecked
+                    ? 'border-teal-500 bg-teal-50/60 ring-1 ring-teal-500/20'
+                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() =>
+                    setSelectedCertificates((prev) =>
+                      prev.includes(cert.id) ? prev.filter((id) => id !== cert.id) : [...prev, cert.id]
+                    )
+                  }
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[13px] font-bold text-slate-900">{cert.name}</span>
+                    {isChecked && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full">
+                        <CheckCircle2 className="w-3 h-3" /> Dipilih
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11.5px] text-slate-500 mt-1 leading-relaxed">{cert.description}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">Syarat Tes:</span>
+                    {cert.requiredModules.map((mod) => (
+                      <span
+                        key={mod}
+                        className="text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md"
+                      >
+                        {mod}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </label>
+            );
+          })}
         </div>
       </div>
 

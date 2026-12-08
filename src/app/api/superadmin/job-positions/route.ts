@@ -104,17 +104,22 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { name, description, psychographPresetId, grayAreas, clientId } = body;
+    const { name, description, psychographPresetId, grayAreas, clientId, certificates } = body;
 
     if (!name || !psychographPresetId) {
       return NextResponse.json({ error: 'Name and psychographPresetId are required' }, { status: 400 });
     }
+
+    const certsJson = Array.isArray(certificates) && certificates.length > 0
+      ? JSON.stringify(Array.from(new Set(certificates)))
+      : null;
 
     const newJobPosition = await prisma.jobPosition.create({
       data: {
         name,
         description,
         psychographPresetId: parseInt(psychographPresetId),
+        certificates: certsJson,
         clientId: clientId ? parseInt(clientId) : null,
         grayAreas: {
           create: (grayAreas || []).map((ga: any) => ({

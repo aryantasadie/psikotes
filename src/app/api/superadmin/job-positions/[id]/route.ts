@@ -41,7 +41,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   try {
     const body = await request.json();
-    const { name, description, psychographPresetId, grayAreas, clientId } = body;
+    const { name, description, psychographPresetId, grayAreas, clientId, certificates } = body;
 
     await prisma.psychographGrayArea.deleteMany({
       where: { jobPositionId: parseInt(id) }
@@ -50,7 +50,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const updateData: any = {
       name,
       description,
-      psychographPresetId: parseInt(psychographPresetId),
+      psychographPresetId: psychographPresetId ? parseInt(psychographPresetId) : null,
       grayAreas: {
         create: (grayAreas || []).map((ga: any) => ({
           parameter: ga.parameter,
@@ -58,6 +58,12 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         }))
       }
     };
+
+    if (certificates !== undefined) {
+      updateData.certificates = Array.isArray(certificates) && certificates.length > 0
+        ? JSON.stringify(Array.from(new Set(certificates)))
+        : null;
+    }
 
     if (clientId !== undefined) {
       updateData.clientId = clientId ? parseInt(clientId) : null;

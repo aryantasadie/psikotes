@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores, calculateTikiIQ } from '@/lib/psychographScoring';
+import TikiCertificateDocument from '@/components/TikiCertificateDocument';
+import { formatCertificateNumber, parseCertificates } from '@/lib/certificates';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { ASPECT_DESCRIPTIONS } from '../../job-positions/builder/page';
@@ -439,6 +441,9 @@ export default function ReportDetailPage() {
   const [saveMessage, setSaveMessage] = useState('');
   
   // Review form states
+  const [showCertModal, setShowCertModal] = useState(false);
+  const [certNumberOverride, setCertNumberOverride] = useState('');
+  const [certPhotoUrl, setCertPhotoUrl] = useState<string | null>(null);
   const [reviewStatus, setReviewStatus] = useState('DRAFT');
   const [reviewRekomendasi, setReviewRekomendasi] = useState('DIPERTIMBANGKAN');
   const [reviewKelebihan, setReviewKelebihan] = useState('');
@@ -1739,6 +1744,39 @@ export default function ReportDetailPage() {
                 ))}
                 <option value="Proctoring">Log Pengawasan & Keamanan</option>
               </select>
+              {!isClient && (() => {
+                const tikiIqCheck = calculateTikiIQ(participant.answers || []);
+                const linkedCerts = [
+                  ...parseCertificates(participant.test?.certificates),
+                  ...parseCertificates(participant.jobPosition?.certificates),
+                  ...parseCertificates(participant.test?.jobPosition?.certificates),
+                ];
+                if (!tikiIqCheck && !linkedCerts.includes('TIKI_IQ')) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!certNumberOverride) {
+                        setCertNumberOverride(formatCertificateNumber('HRP-IQ', participant.id, participant.startTime || participant.createdAt));
+                      }
+                      setShowCertModal(true);
+                    }}
+                    style={{
+                      padding: '0.5rem 0.9rem',
+                      borderRadius: '8px',
+                      border: '1px solid #0F766E',
+                      background: '#0D9488',
+                      color: '#FFFFFF',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Sertifikat IQ TIKI
+                  </button>
+                );
+              })()}
             </div>
           </div>
       </div>
@@ -3885,6 +3923,29 @@ export default function ReportDetailPage() {
                                 <div style={{ fontSize: '0.72rem', color: '#0F766E', fontWeight: 700, textTransform: 'uppercase' }}>Skala Psikogram</div>
                                 <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F766E' }}>{tikiIqSummary.scale} / 5</div>
                               </div>
+                              {!isClient && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!certNumberOverride) {
+                                      setCertNumberOverride(formatCertificateNumber('HRP-IQ', participant.id, participant.startTime || participant.createdAt));
+                                    }
+                                    setShowCertModal(true);
+                                  }}
+                                  style={{
+                                    padding: '10px 16px',
+                                    borderRadius: '10px',
+                                    border: 'none',
+                                    background: '#0F172A',
+                                    color: '#FFFFFF',
+                                    fontWeight: 700,
+                                    fontSize: '0.82rem',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  Buka Sertifikat PDF
+                                </button>
+                              )}
                             </div>
                           </div>
                         )}
@@ -4174,6 +4235,208 @@ export default function ReportDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Superadmin-Only Modal: Sertifikat Hasil Tes Kecerdasan (IQ TIKI-T) */}
+      {!isClient && showCertModal && (() => {
+        const tikiIq = calculateTikiIQ(participant.answers || []);
+        const rawTestDate = participant.startTime || participant.test?.startDate || participant.createdAt;
+        const formattedTestDate = rawTestDate
+          ? new Date(rawTestDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+          : '-';
+        const formattedIssueDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const finalCertNum = certNumberOverride || formatCertificateNumber('HRP-IQ', participant.id, rawTestDate);
+
+        const handlePrintCert = () => {
+          const el = document.getElementById('participant-tiki-certificate');
+          if (!el) return;
+          const printWin = window.open('', '_blank', 'width=1120,height=800');
+          if (!printWin) return;
+          printWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <title>Sertifikat IQ TIKI - ${participant.user?.name || 'Peserta'}</title>
+                <style>
+                  @page { size: A4 landscape; margin: 0; }
+                  html, body { margin: 0; padding: 0; background: #FFFFFF; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                  body { display: flex; align-items: center; justify-content: center; width: 297mm; height: 210mm; overflow: hidden; }
+                  .cert-wrapper { transform-origin: center center; width: 1050px; height: 742px; transform: scale(1.069); }
+                </style>
+              </head>
+              <body>
+                <div class="cert-wrapper">${el.outerHTML}</div>
+                <script>
+                  window.onload = function() {
+                    setTimeout(function() { window.print(); window.close(); }, 350);
+                  };
+                </script>
+              </body>
+            </html>
+          `);
+          printWin.document.close();
+        };
+
+        return (
+          <div
+            onClick={() => setShowCertModal(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 23, 42, 0.72)',
+              backdropFilter: 'blur(3px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              overflowY: 'auto',
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                background: '#FFFFFF',
+                borderRadius: '16px',
+                border: '1px solid #CBD5E1',
+                maxWidth: '1120px',
+                width: '100%',
+                overflow: 'hidden',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              {/* Modal Controls Header */}
+              <div
+                style={{
+                  padding: '14px 20px',
+                  background: '#F8FAFC',
+                  borderBottom: '1px solid #E2E8F0',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                    Sertifikat Hasil Tes Kecerdasan (IQ TIKI-T)
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#64748B' }}>
+                    {tikiIq
+                      ? `Terisi otomatis • IQ ${tikiIq.iq} (${tikiIq.classification.full})`
+                      : 'Peserta belum menyelesaikan keempat subtes TIKI (1–4).'}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                  <input
+                    type="text"
+                    value={finalCertNum}
+                    onChange={(e) => setCertNumberOverride(e.target.value)}
+                    placeholder="Nomor Sertifikat"
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      width: '195px',
+                      background: '#FFFFFF',
+                    }}
+                  />
+                  <label
+                    style={{
+                      padding: '7px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      color: '#334155',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {certPhotoUrl ? 'Ganti Foto' : 'Pasang Foto'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => setCertPhotoUrl(String(reader.result || ''));
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handlePrintCert}
+                    style={{
+                      padding: '7px 16px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#0F172A',
+                      color: '#FFFFFF',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cetak / Simpan PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCertModal(false)}
+                    style={{
+                      padding: '7px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      color: '#475569',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+
+              {/* Certificate Preview Canvas */}
+              <div style={{ padding: '24px', background: '#E2E8F0', overflowX: 'auto', display: 'flex', justifyContent: 'center' }}>
+                <div style={{ boxShadow: '0 12px 32px rgba(15, 23, 42, 0.18)', background: '#FFFFFF', flexShrink: 0 }}>
+                  <TikiCertificateDocument
+                    id="participant-tiki-certificate"
+                    participantName={participant.user?.name || ''}
+                    certificateNumber={finalCertNum}
+                    testDate={formattedTestDate}
+                    issueDate={formattedIssueDate}
+                    iqScore={tikiIq ? tikiIq.iq : null}
+                    categoryLabel={tikiIq ? tikiIq.classification.full : null}
+                    abilities={
+                      tikiIq
+                        ? {
+                            berhitung: getTikiClassification(tikiIq.tiki1Std).full,
+                            visual: getTikiClassification(tikiIq.tiki2Std).full,
+                            bahasa: getTikiClassification(tikiIq.tiki3Std).full,
+                            logika: getTikiClassification(tikiIq.tiki4Std).full,
+                          }
+                        : {}
+                    }
+                    psychologistName={psychologistName || null}
+                    psychologistSipp={psychologistSipp || null}
+                    signatureUrl={signatureUrl || null}
+                    photoUrl={certPhotoUrl}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

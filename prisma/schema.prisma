@@ -45,6 +45,7 @@ model JobPosition {
   name        String
   description String?
   psychographPresetId Int?
+  certificates String? // JSON array of certificate IDs, e.g. ["TIKI_IQ"]
   clientId    Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
@@ -82,6 +83,7 @@ model Test {
   endDate          DateTime?
   clientId         Int?
   psychographPresetId Int?
+  certificates     String?  // JSON array of certificate IDs linked to this batch, e.g. ["TIKI_IQ"]
 
   jobPosition      JobPosition? @relation(fields: [jobPositionId], references: [id])
   psychographPreset PsychographPreset? @relation(fields: [psychographPresetId], references: [id])
