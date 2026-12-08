@@ -8,7 +8,7 @@ export interface TikiCertificateProps {
   testDate?: string;
   issueDate?: string;
   iqScore?: number | string | null;
-  categoryLabel?: string | null; // e.g. "Sedang (+)" or "S+"
+  categoryLabel?: string | null;
   abilities?: {
     berhitung?: string | null; // TIKI 1 classification
     visual?: string | null;    // TIKI 2 classification
@@ -25,7 +25,7 @@ export interface TikiCertificateProps {
 
 export default function TikiCertificateDocument({
   participantName = '',
-  certificateNumber = 'HRP-IQ-2026/____/____',
+  certificateNumber = 'HRP-IQ-2026/____',
   testDate = '22 Januari 2026',
   issueDate = '22 Januari 2026',
   iqScore = null,
@@ -41,26 +41,29 @@ export default function TikiCertificateDocument({
   const displayName = participantName?.trim() || (isPreview ? '' : '-');
   const displayIq = iqScore !== null && iqScore !== undefined && String(iqScore).trim() !== '' ? String(iqScore) : '';
   const displayCategory = categoryLabel?.trim() || '';
+  const displayCertNo = certificateNumber?.trim().startsWith('No.')
+    ? certificateNumber.trim()
+    : `No. ${certificateNumber || 'HRP-IQ-2026/____'}`;
 
   const abilityCards = [
     {
-      title: 'Kemampuan Berhitung',
-      desc: 'Seberapa cepat dan teliti mengolah angka.',
+      title: 'Berhitung',
+      desc: 'Cepat dan teliti mengolah angka',
       result: abilities.berhitung || '',
     },
     {
-      title: 'Kemampuan Visual',
-      desc: 'Menyusun potongan menjadi bentuk yang utuh.',
+      title: 'Visual',
+      desc: 'Menyusun potongan jadi bentuk utuh',
       result: abilities.visual || '',
     },
     {
-      title: 'Kemampuan Bahasa',
-      desc: 'Memahami arti kata dan hubungan antarkata.',
+      title: 'Bahasa',
+      desc: 'Memahami arti dan hubungan kata',
       result: abilities.bahasa || '',
     },
     {
-      title: 'Kemampuan Logika',
-      desc: 'Menemukan pola dari gambar.',
+      title: 'Logika',
+      desc: 'Menemukan pola dari gambar',
       result: abilities.logika || '',
     },
   ];
@@ -76,324 +79,311 @@ export default function TikiCertificateDocument({
       style={{
         width: '1050px',
         height: '742px',
-        display: 'flex',
-        background: '#FFFFFF',
+        background: '#F6F2EA',
         fontFamily: '"Inter", "Segoe UI", Arial, sans-serif',
         color: '#111111',
         boxSizing: 'border-box',
         overflow: 'hidden',
         position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
-      {/* LEFT DARK SIDEBAR */}
+      {/* Top Gradient Accent Bar */}
       <div
         style={{
-          width: '268px',
+          width: '100%',
+          height: '8px',
+          background: 'linear-gradient(90deg, #111111 0%, #3F0A0A 38%, #8F1111 72%, #DC2626 100%)',
           flexShrink: 0,
-          background: '#111111',
-          color: '#FFFFFF',
-          borderRight: '6px solid #D92323',
-          padding: '30px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          boxSizing: 'border-box',
+          position: 'relative',
+          zIndex: 2,
         }}
-      >
-        <div>
-          {/* Logo Box */}
-          <div
-            style={{
-              background: '#FFFFFF',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '48px',
-            }}
-          >
-            <img
-              src="/logo.png"
-              alt="HR Publik"
-              style={{
-                width: '100%',
-                maxHeight: '148px',
-                objectFit: 'contain',
-                display: 'block',
-              }}
-            />
-          </div>
+      />
 
-          {/* Metadata Info */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', paddingLeft: '6px' }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#E11D2E', fontWeight: 600, marginBottom: '4px' }}>
-                Nomor Sertifikat
-              </div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.02em' }}>
-                {certificateNumber}
-              </div>
-            </div>
+      {/* Decorative Subtle Rings (top-right & bottom-left) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: '-130px',
+          right: '-110px',
+          width: '360px',
+          height: '360px',
+          borderRadius: '50%',
+          border: '54px solid rgba(226, 217, 202, 0.55)',
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '-185px',
+          left: '-135px',
+          width: '390px',
+          height: '390px',
+          borderRadius: '50%',
+          border: '62px solid rgba(226, 217, 202, 0.55)',
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      />
 
-            <div>
-              <div style={{ fontSize: '12px', color: '#E11D2E', fontWeight: 600, marginBottom: '4px' }}>
-                Tanggal Tes
-              </div>
-              <div style={{ fontSize: '15px', fontWeight: 600, color: '#FFFFFF' }}>
-                {testDate}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: '12px', color: '#E11D2E', fontWeight: 600, marginBottom: '4px' }}>
-                Tanggal Terbit
-              </div>
-              <div style={{ fontSize: '15px', fontWeight: 600, color: '#FFFFFF' }}>
-                {issueDate}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Photo Box (replaces QR box per user request) */}
-        <div style={{ paddingLeft: '6px', marginTop: '24px' }}>
-          <div
-            style={{
-              width: '122px',
-              height: '148px',
-              background: '#FFFFFF',
-              border: '2px solid #E5E7EB',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              marginBottom: '10px',
-            }}
-          >
-            {photoUrl ? (
-              <img
-                src={photoUrl}
-                alt="Foto Peserta"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-              />
-            ) : (
-              <span style={{ fontSize: '12px', color: '#9CA3AF', fontWeight: 500, textAlign: 'center', padding: '8px' }}>
-                Foto 3×4
-              </span>
-            )}
-          </div>
-          <div style={{ fontSize: '12px', color: '#D1D5DB', fontWeight: 400 }}>
-            Pas Foto Peserta
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT MAIN CONTENT */}
+      {/* Main Inner Container */}
       <div
         style={{
           flex: 1,
-          padding: '50px 54px 40px 50px',
+          padding: '38px 62px 36px 62px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
+          position: 'relative',
+          zIndex: 1,
           boxSizing: 'border-box',
-          background: '#FFFFFF',
         }}
       >
-        <div>
-          {/* Title */}
-          <h1
-            style={{
-              fontFamily: 'Georgia, "Times New Roman", serif',
-              fontSize: '36px',
-              fontWeight: 700,
-              color: '#111111',
-              margin: '0 0 14px 0',
-              letterSpacing: '-0.01em',
-              lineHeight: 1.15,
-            }}
-          >
-            Sertifikat Hasil Tes Kecerdasan
-          </h1>
-          <div style={{ width: '88px', height: '3.5px', background: '#D92323', marginBottom: '26px' }} />
+        {/* TOP SECTION: Left Identity & Title + Right Photo & SKOR IQ */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '48px',
+          }}
+        >
+          {/* Left Column */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {/* Logo + Certificate Number */}
+            <div style={{ marginBottom: '26px' }}>
+              <img
+                src="/logo.png"
+                alt="HR Publik"
+                style={{
+                  height: '96px',
+                  width: 'auto',
+                  objectFit: 'contain',
+                  display: 'block',
+                  marginBottom: '8px',
+                }}
+              />
+              <div style={{ fontSize: '12.5px', color: '#6B655D', fontWeight: 500, letterSpacing: '0.01em' }}>
+                {displayCertNo}
+              </div>
+            </div>
 
-          {/* Recipient */}
-          <div style={{ fontSize: '14px', color: '#6B7280', marginBottom: '8px' }}>
-            Diberikan kepada
-          </div>
-          <div
-            style={{
-              minHeight: '42px',
-              borderBottom: '1.5px solid #111111',
-              display: 'flex',
-              alignItems: 'flex-end',
-              paddingBottom: '6px',
-              marginBottom: '12px',
-            }}
-          >
-            <span
+            {/* Title */}
+            <h1
               style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
-                fontSize: '26px',
-                fontWeight: 700,
-                color: '#111111',
-                letterSpacing: '0.01em',
+                fontSize: '42px',
+                fontWeight: 800,
+                margin: '0 0 22px 0',
+                letterSpacing: '-0.02em',
+                lineHeight: 1.1,
               }}
             >
-              {displayName}
-            </span>
-          </div>
-          <div style={{ fontSize: '14.5px', color: '#1F2937', marginBottom: '24px' }}>
-            yang telah mengikuti Tes Inteligensi TIKI-T (Subtes 1–4) dengan hasil berikut.
-          </div>
+              <span style={{ color: '#111111' }}>Sertifikat </span>
+              <span style={{ color: '#DC2626' }}>Hasil Tes IQ</span>
+            </h1>
 
-          {/* IQ & Category Highlight Boxes */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px', marginBottom: '28px' }}>
+            {/* Recipient */}
+            <div style={{ fontSize: '14px', color: '#6B655D', fontWeight: 500, marginBottom: '10px' }}>
+              Diberikan kepada
+            </div>
+
             <div
               style={{
-                background: '#F4F4F5',
-                borderLeft: '4.5px solid #D92323',
-                padding: '14px 20px 18px 20px',
+                width: '490px',
+                maxWidth: '100%',
+                minHeight: '42px',
+                borderBottom: '1.5px solid #111111',
+                display: 'flex',
+                alignItems: 'flex-end',
+                paddingBottom: '6px',
+                marginBottom: '12px',
               }}
             >
-              <div style={{ fontSize: '12.5px', color: '#4B5563', fontWeight: 500, marginBottom: '10px' }}>
-                Skor IQ
-              </div>
-              <div
+              <span
                 style={{
-                  minHeight: '30px',
-                  borderBottom: '1.5px solid #1F2937',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  paddingBottom: '3px',
+                  fontSize: '26px',
+                  fontWeight: 700,
+                  color: '#111111',
+                  letterSpacing: '-0.01em',
                 }}
               >
-                <span style={{ fontSize: '22px', fontWeight: 800, color: '#111111' }}>
+                {displayName}
+              </span>
+            </div>
+
+            <div style={{ fontSize: '14.5px', color: '#1F2937', fontWeight: 500 }}>
+              atas keikutsertaan dalam Tes Inteligensi.
+            </div>
+          </div>
+
+          {/* Right Column: Photo Box + Maroon SKOR IQ Card */}
+          <div style={{ width: '218px', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Dashed White Photo Box */}
+            <div
+              style={{
+                width: '218px',
+                height: '232px',
+                background: '#FFFFFF',
+                border: '1.5px dashed #BDB6AA',
+                borderRadius: '14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                boxSizing: 'border-box',
+              }}
+            >
+              {photoUrl ? (
+                <img
+                  src={photoUrl}
+                  alt="Foto Peserta"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : null}
+            </div>
+
+            {/* Maroon SKOR IQ Box */}
+            <div
+              style={{
+                width: '218px',
+                minHeight: '100px',
+                background: '#7A0C0C',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                color: '#FFFFFF',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textAlign: 'center',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#FFFFFF',
+                  marginBottom: displayIq || displayCategory ? '6px' : '0',
+                }}
+              >
+                SKOR IQ
+              </div>
+              {displayIq && (
+                <div style={{ fontSize: '32px', fontWeight: 800, lineHeight: 1.05, color: '#FFFFFF' }}>
                   {displayIq}
-                </span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: '#F4F4F5',
-                borderLeft: '4.5px solid #D92323',
-                padding: '14px 20px 18px 20px',
-              }}
-            >
-              <div style={{ fontSize: '12.5px', color: '#4B5563', fontWeight: 500, marginBottom: '10px' }}>
-                Kategori
-              </div>
-              <div
-                style={{
-                  minHeight: '30px',
-                  borderBottom: '1.5px solid #1F2937',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  paddingBottom: '3px',
-                }}
-              >
-                <span style={{ fontSize: '20px', fontWeight: 800, color: '#111111' }}>
+                </div>
+              )}
+              {displayCategory && (
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#FDE8E8', marginTop: '4px' }}>
                   {displayCategory}
-                </span>
-              </div>
+                </div>
+              )}
             </div>
-          </div>
-
-          {/* Kemampuan yang Diukur */}
-          <h2
-            style={{
-              fontFamily: 'Georgia, "Times New Roman", serif',
-              fontSize: '20px',
-              fontWeight: 700,
-              color: '#111111',
-              margin: '0 0 14px 0',
-            }}
-          >
-            Kemampuan yang Diukur
-          </h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            {abilityCards.map((card) => (
-              <div
-                key={card.title}
-                style={{
-                  border: '1px solid #D4D4D8',
-                  borderRadius: '10px',
-                  padding: '15px 18px 13px 18px',
-                  background: '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  minHeight: '102px',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#111111', marginBottom: '5px' }}>
-                    {card.title}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#6B7280', lineHeight: 1.45, maxWidth: '220px' }}>
-                    {card.desc}
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'flex-end',
-                    gap: '8px',
-                    marginTop: '6px',
-                  }}
-                >
-                  <span style={{ fontSize: '11.5px', color: '#6B7280' }}>Hasil</span>
-                  <span
-                    style={{
-                      minWidth: '88px',
-                      borderBottom: '1px solid #4B5563',
-                      textAlign: 'center',
-                      fontSize: '13px',
-                      fontWeight: 700,
-                      color: '#111111',
-                      paddingBottom: '1px',
-                    }}
-                  >
-                    {card.result}
-                  </span>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
 
-        {/* Footer: Disclaimer & Signature */}
+        {/* MIDDLE SECTION: 4 Ability Cards in 1 Horizontal Row */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: '18px',
+            marginTop: '14px',
+            marginBottom: '18px',
+          }}
+        >
+          {abilityCards.map((card) => (
+            <div
+              key={card.title}
+              style={{
+                background: '#FFFFFF',
+                borderRadius: '14px',
+                borderTop: '4.5px solid #7A0C0C',
+                boxShadow: '0 10px 26px rgba(17, 17, 17, 0.06)',
+                padding: '22px 20px 20px 20px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: '172px',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#111111', marginBottom: '6px' }}>
+                  {card.title}
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#6B655D', lineHeight: 1.45 }}>
+                  {card.desc}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: '16px',
+                  height: '46px',
+                  borderRadius: '8px',
+                  background: '#F0ECE2',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 10px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '14.5px',
+                    fontWeight: 700,
+                    color: '#111111',
+                    textAlign: 'center',
+                  }}
+                >
+                  {card.result}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* BOTTOM FOOTER: Dates (Left) + Psychologist Signature (Right) */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-end',
-            marginTop: '20px',
           }}
         >
-          <div style={{ fontSize: '11.5px', color: '#6B7280', lineHeight: 1.45, maxWidth: '230px' }}>
-            Hasil ini bukan diagnosis psikologis atau medis.
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: '#57534E' }}>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <span style={{ fontWeight: 700, width: '92px', color: '#44403C' }}>Tanggal tes</span>
+              <span>: {testDate}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <span style={{ fontWeight: 700, width: '92px', color: '#44403C' }}>Tanggal terbit</span>
+              <span>: {issueDate}</span>
+            </div>
           </div>
 
-          <div style={{ width: '240px', textAlign: 'center' }}>
-            <div style={{ height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>
+          <div style={{ width: '218px', textAlign: 'center' }}>
+            <div style={{ height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' }}>
               {signatureUrl ? (
                 <img
                   src={signatureUrl}
                   alt="Tanda Tangan Psikolog"
-                  style={{ maxHeight: '44px', maxWidth: '160px', objectFit: 'contain' }}
+                  style={{ maxHeight: '42px', maxWidth: '160px', objectFit: 'contain' }}
                 />
               ) : null}
             </div>
-            <div style={{ borderTop: '1.5px solid #111111', paddingTop: '6px' }}>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#111111' }}>
+            <div style={{ borderTop: '1.5px solid #111111', paddingTop: '7px' }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#111111' }}>
                 Psikolog Pemeriksa
               </div>
-              <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
+              <div style={{ fontSize: '11.5px', color: '#6B655D', marginTop: '2px' }}>
                 {psychologistSubtext}
               </div>
             </div>
