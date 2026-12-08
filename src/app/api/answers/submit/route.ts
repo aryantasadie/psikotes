@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/authOptions';
 import { calculateKraepelinFullAnalysis } from '@/lib/kraepelinScoring';
 import { OFFICIAL_KRAEPELIN_MATRIX } from '@/lib/kraepelinMatrix';
 import { isSequenceFinished, parseSequence } from '@/lib/testCompletion';
+import { calculateTikiIQ } from '@/lib/psychographScoring';
 
 export async function POST(req: Request) {
   try {
@@ -178,6 +179,59 @@ export async function POST(req: Request) {
       }),
       ...ops
     ]);
+
+    // Jika peserta mengerjakan TIKI 1-4 dan keempatnya sudah lengkap, simpan hasil IQ + Klasifikasi ke DB
+    if (['TIKI 1', 'TIKI 2', 'TIKI 3', 'TIKI 4'].includes(String(testType))) {
+      try {
+        const tikiAnswers = await prisma.answer.findMany({
+          where: {
+            participantId: participant.id,
+            question: { testType: { in: ['TIKI 1', 'TIKI 2', 'TIKI 3', 'TIKI 4'] } }
+          },
+          include: { question: true }
+        });
+        const tikiIq = calculateTikiIQ(tikiAnswers);
+        if (tikiIq) {
+          const tikiIqPayload = {
+            tiki1Std: tikiIq.tiki1Std,
+            tiki2Std: tikiIq.tiki2Std,
+            tiki3Std: tikiIq.tiki3Std,
+            tiki4Std: tikiIq.tiki4Std,
+            totalStdScore: tikiIq.totalStdScore,
+            iq: tikiIq.iq,
+            classification: tikiIq.classification.label,
+            classificationFull: tikiIq.classification.full,
+            scale: tikiIq.scale
+          };
+          await prisma.$transaction([
+            prisma.testResultRaw.deleteMany({
+              where: { participantId: participant.id, testType: 'TIKI_IQ' }
+            }),
+            prisma.testResultRaw.create({
+              data: {
+                participantId: participant.id,
+                testType: 'TIKI_IQ',
+                rawData: JSON.stringify(tikiIqPayload)
+              }
+            }),
+            prisma.testResultNormalized.deleteMany({
+              where: {
+                participantId: participant.id,
+                parameter: { in: ['TIKI_IQ_VALUE', 'TIKI_IQ_SCALE'] }
+              }
+            }),
+            prisma.testResultNormalized.createMany({
+              data: [
+                { participantId: participant.id, parameter: 'TIKI_IQ_VALUE', score: tikiIq.iq },
+                { participantId: participant.id, parameter: 'TIKI_IQ_SCALE', score: tikiIq.scale }
+              ]
+            })
+          ]);
+        }
+      } catch (tikiErr) {
+        console.error('Error persisting TIKI IQ result:', tikiErr);
+      }
+    }
 
     await checkAndCompleteTest(participant);
     return NextResponse.json({ success: true });
