@@ -16,6 +16,7 @@ export default function TIKI1() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showInstruction, setShowInstruction] = useState(true);
   const router = useRouter();
 
@@ -45,6 +46,8 @@ export default function TIKI1() {
   }, []);
 
   const handleFinish = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await fetch('/api/answers/submit', {
         method: 'POST',
@@ -56,8 +59,10 @@ export default function TIKI1() {
       localStorage.removeItem('test_draft_answers_tiki1');
       localStorage.removeItem('test_timer_left_tiki1');
       localStorage.setItem('test_completed_tiki1', 'true');
+      window.location.href = '/testee/session';
+    } else {
+      router.push('/testee/session');
     }
-    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI1...</div>;
@@ -134,11 +139,17 @@ export default function TIKI1() {
           <div style={{ marginBottom: '40px', minHeight: '100px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             {q.content.includes('|||') ? (
               <>
-                <h3 style={{ margin: '0 0 20px 0', fontSize: '28px', textAlign: 'center', whiteSpace: 'pre-wrap' }}>{q.content.split('|||')[0]}</h3>
+                <h3
+                  style={{ margin: '0 0 20px 0', fontSize: '28px', textAlign: 'center', whiteSpace: 'pre-wrap' }}
+                  dangerouslySetInnerHTML={{ __html: q.content.split('|||')[0] }}
+                />
                 <img src={q.content.split('|||')[1]} alt="Soal" style={{ maxWidth: '100%', maxHeight: '300px', borderRadius: '8px', border: '1px solid #ddd' }} />
               </>
             ) : (
-              <h3 style={{ margin: 0, fontSize: '28px', textAlign: 'center', whiteSpace: 'pre-wrap' }}>{q.content}</h3>
+              <h3
+                style={{ margin: 0, fontSize: '28px', textAlign: 'center', whiteSpace: 'pre-wrap' }}
+                dangerouslySetInnerHTML={{ __html: q.content }}
+              />
             )}
           </div>
 
@@ -154,6 +165,7 @@ export default function TIKI1() {
               q.options.map((opt, idx) => {
                 const letter = String.fromCharCode(65 + idx);
                 const isSelected = answers[q.id] === letter;
+                const cleanOpt = opt.replace(new RegExp(`^${letter}[).]\\s*`, 'i'), '');
                 return (
                   <button 
                     key={idx}
@@ -175,7 +187,7 @@ export default function TIKI1() {
                     }}
                   >
                     <span style={{ marginRight: '15px', fontWeight: 'bold', color: isSelected ? 'white' : '#888' }}>{letter})</span>
-                    {opt}
+                    <span dangerouslySetInnerHTML={{ __html: cleanOpt }} />
                   </button>
                 );
               })
@@ -213,10 +225,11 @@ export default function TIKI1() {
             {currentIndex === questions.length - 1 ? (
               <button 
                 type="button"
+                disabled={submitting}
                 onClick={handleFinish}
-                style={{ padding: '12px 24px', background: '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
+                style={{ padding: '12px 24px', background: submitting ? '#95a5a6' : '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: submitting ? 'wait' : 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
               >
-                Selesai & Kumpulkan
+                {submitting ? 'Menyimpan...' : 'Selesai & Kumpulkan'}
               </button>
             ) : (
               <button 

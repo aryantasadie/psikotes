@@ -16,6 +16,7 @@ export default function TIKI6() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showInstruction, setShowInstruction] = useState(true);
   const router = useRouter();
 
@@ -44,6 +45,8 @@ export default function TIKI6() {
   }, []);
 
   const handleFinish = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await fetch('/api/answers/submit', {
         method: 'POST',
@@ -55,8 +58,10 @@ export default function TIKI6() {
       localStorage.removeItem('test_draft_answers_tiki6');
       localStorage.removeItem('test_timer_left_tiki6');
       localStorage.setItem('test_completed_tiki6', 'true');
+      window.location.href = '/testee/session';
+    } else {
+      router.push('/testee/session');
     }
-    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI6...</div>;
@@ -180,10 +185,11 @@ export default function TIKI6() {
             {currentIndex === questions.length - 1 ? (
               <button 
                 type="button"
+                disabled={submitting}
                 onClick={handleFinish}
-                style={{ padding: '12px 24px', background: '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
+                style={{ padding: '12px 24px', background: submitting ? '#95a5a6' : '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: submitting ? 'wait' : 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
               >
-                Selesai &amp; Kumpulkan
+                {submitting ? 'Menyimpan...' : 'Selesai & Kumpulkan'}
               </button>
             ) : (
               <button 

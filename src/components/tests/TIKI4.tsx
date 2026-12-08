@@ -16,6 +16,7 @@ export default function TIKI4() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string[]>>({});
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showInstruction, setShowInstruction] = useState(true);
   const router = useRouter();
 
@@ -44,6 +45,8 @@ export default function TIKI4() {
   }, []);
 
   const handleFinish = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await fetch('/api/answers/submit', {
         method: 'POST',
@@ -55,8 +58,10 @@ export default function TIKI4() {
       localStorage.removeItem('test_draft_answers_tiki4');
       localStorage.removeItem('test_timer_left_tiki4');
       localStorage.setItem('test_completed_tiki4', 'true');
+      window.location.href = '/testee/session';
+    } else {
+      router.push('/testee/session');
     }
-    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI4...</div>;
@@ -97,9 +102,10 @@ export default function TIKI4() {
             <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '20px' }}>
               <h4 style={{ margin: '0 0 15px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '10px' }}>PETUNJUK &amp; CONTOH SOAL</h4>
               <p style={{ margin: '0 0 10px 0' }}>Pilihlah bentuk yang memiliki pola perubahan bentuk atau hubungan analogi yang sesuai dengan pola soal.</p>
-              <div style={{ marginBottom: '15px' }}>
-                <img src="/soal/tiki4/contoh.png" alt="Contoh TIKI 4" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #ddd' }} />
+              <div style={{ marginBottom: '12px' }}>
+                <img src="/soal/tiki4/contoh_1.jpeg" alt="Contoh TIKI 4" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #ddd' }} />
               </div>
+              <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold' }}>Jawaban yang benar adalah : A dan F (pilih 2 gambar yang memiliki hubungan/pola yang sama)</p>
             </div>
           </div>
           <button 
@@ -190,10 +196,11 @@ export default function TIKI4() {
             {currentIndex === questions.length - 1 ? (
               <button 
                 type="button"
+                disabled={submitting}
                 onClick={handleFinish}
-                style={{ padding: '12px 24px', background: '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
+                style={{ padding: '12px 24px', background: submitting ? '#95a5a6' : '#2ecc71', color: 'white', border: 'none', borderRadius: '6px', cursor: submitting ? 'wait' : 'pointer', fontWeight: 'bold', boxShadow: '0 4px 6px rgba(46, 204, 113, 0.3)' }}
               >
-                Selesai &amp; Kumpulkan
+                {submitting ? 'Menyimpan...' : 'Selesai & Kumpulkan'}
               </button>
             ) : (
               <button 
