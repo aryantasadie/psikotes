@@ -58,10 +58,8 @@ export default function TIKI6() {
       localStorage.removeItem('test_draft_answers_tiki6');
       localStorage.removeItem('test_timer_left_tiki6');
       localStorage.setItem('test_completed_tiki6', 'true');
-      window.location.href = '/testee/session';
-    } else {
-      router.push('/testee/session');
     }
+    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI6...</div>;

@@ -59,10 +59,8 @@ export default function TIKI1() {
       localStorage.removeItem('test_draft_answers_tiki1');
       localStorage.removeItem('test_timer_left_tiki1');
       localStorage.setItem('test_completed_tiki1', 'true');
-      window.location.href = '/testee/session';
-    } else {
-      router.push('/testee/session');
     }
+    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI1...</div>;
@@ -90,18 +88,33 @@ export default function TIKI1() {
           <h2 className="test-instruction-title" style={{ fontSize: '32px', color: '#2c3e50', marginBottom: '20px', fontWeight: '800' }}>TIKI 1 - Berhitung</h2>
           <div className="test-instruction-box" style={{ textAlign: 'left', background: '#f8fbff', padding: '25px', borderRadius: '12px', borderLeft: '6px solid #3498db', marginBottom: '35px', lineHeight: '1.7', color: '#444', fontSize: '16px' }}>
             <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 7 Menit (Otomatis berpindah jika waktu habis)</p>
-            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '20px' }}>
-              <h4 style={{ margin: '0 0 15px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '10px' }}>CONTOH SOAL</h4>
-              <div style={{ background: '#f9f9f9', padding: '15px', borderRadius: '8px', marginBottom: '10px' }}>
-                <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>18 + 7 = .....</p>
-                <div className="test-example-options" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px' }}>
+            <p style={{ margin: '0 0 6px 0' }}>Test berikut ini terdiri atas soal-soal berhitung.</p>
+            <p style={{ margin: '0 0 6px 0' }}>Setiap soal disertai dengan empat kemungkinan jawaban A, B, C, dan D.</p>
+            <p style={{ margin: '0 0 10px 0' }}>Salah satu di antaranya adalah jawaban yang benar, cara menjawabnya adalah memilih pada lembar jawaban di sebelah soal yang bersangkutan.</p>
+            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '16px' }}>
+              <h4 style={{ margin: '0 0 12px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '8px' }}>CONTOH :</h4>
+              <div style={{ background: '#f9f9f9', padding: '14px', borderRadius: '8px', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 24px', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 'bold', minWidth: '150px' }}>1) 18 + 7 = .......</span>
                   <span>A) 25</span>
                   <span>B) 26</span>
                   <span>C) 24</span>
                   <span>D) 23</span>
                 </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 24px', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 'bold', minWidth: '150px' }}>2) .... - <sup>1</sup>&frasl;<sub>8</sub> = <sup>1</sup>&frasl;<sub>8</sub></span>
+                  <span>A) <sup>2</sup>&frasl;<sub>4</sub></span>
+                  <span>B) <sup>3</sup>&frasl;<sub>8</sub></span>
+                  <span>C) <sup>1</sup>&frasl;<sub>4</sub></span>
+                  <span>D) <sup>4</sup>&frasl;<sub>8</sub></span>
+                </div>
               </div>
-              <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold' }}>Jawaban yang benar adalah : A (25)</p>
+              <p style={{ margin: '0 0 6px 0', fontSize: '14.5px', color: '#334155' }}>
+                Pada contoh 1 dapat dilihat bahwa 18 + 7 = 25, pada contoh no 1 dapat dilihat bahwa angka 25 terdapat di huruf <strong>A</strong>. Oleh karena itu, pada lembar jawaban huruf <strong>A</strong> yang harus dipilih.
+              </p>
+              <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+                Pada contoh 2 adalah <sup>1</sup>&frasl;<sub>4</sub>. Oleh karena itu pada lembar jawaban huruf <strong>C</strong> harus dipilih.
+              </p>
             </div>
           </div>
           <button 

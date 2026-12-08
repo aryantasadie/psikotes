@@ -59,10 +59,8 @@ export default function TIKI3() {
       localStorage.removeItem('test_draft_answers_tiki3');
       localStorage.removeItem('test_timer_left_tiki3');
       localStorage.setItem('test_completed_tiki3', 'true');
-      window.location.href = '/testee/session';
-    } else {
-      router.push('/testee/session');
     }
+    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI3...</div>;
@@ -100,20 +98,35 @@ export default function TIKI3() {
           <h2 className="test-instruction-title" style={{ fontSize: '32px', color: '#2c3e50', marginBottom: '20px', fontWeight: '800' }}>TIKI 3 - Hubungan Kata</h2>
           <div className="test-instruction-box" style={{ textAlign: 'left', background: '#f8fbff', padding: '25px', borderRadius: '12px', borderLeft: '6px solid #3498db', marginBottom: '35px', lineHeight: '1.7', color: '#444', fontSize: '16px' }}>
             <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 5 Menit (Otomatis berpindah jika waktu habis)</p>
-            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '20px' }}>
-              <h4 style={{ margin: '0 0 15px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '10px' }}>CONTOH SOAL</h4>
-              <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>Pilihlah 2 kata yang memiliki hubungan yang sama dengan pasangan kata pertama.</p>
-              <div style={{ background: '#f9f9f9', padding: '15px', borderRadius: '8px', marginBottom: '10px' }}>
-                <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>Hutan : Pohon = ...... : ......</p>
-                <div className="test-example-options" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px' }}>
-                  <span>A) Laut</span>
-                  <span>B) Pasir</span>
-                  <span>C) Air</span>
-                  <span>D) Ombak</span>
-                  <span>E) Ikan</span>
+            <p style={{ margin: '0 0 6px 0' }}>Test ini terdiri dari kata-kata.</p>
+            <p style={{ margin: '0 0 6px 0' }}>Setiap soal terdiri dari 4 kata A, B, C, dan D.</p>
+            <p style={{ margin: '0 0 10px 0' }}>Carilah 2 buah kata yang memiliki kesamaan arti yang paling dekat atau yang mempunyai arti yang berlawanan. Setelah kata-kata itu ditemukan, pilihlah pada lembar jawaban yang bersangkutan huruf-huruf yang sesuai.</p>
+            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', color: '#0f172a' }}>Dalam sub tes ini ada 2 jawaban</p>
+            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <div style={{ background: '#f9f9f9', padding: '12px 14px', borderRadius: '8px', marginBottom: '8px', display: 'flex', flexWrap: 'wrap', gap: '8px 20px', fontWeight: 'bold' }}>
+                  <span>CONTOH 1 :</span>
+                  <span>A) Menikah</span>
+                  <span>B) Menebang</span>
+                  <span>C) Kawin</span>
+                  <span>D) Meneduh</span>
                 </div>
+                <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+                  Pada contoh 1 dapat dilihat bahwa kata-kata menikah dan kawin memiliki kesamaan arti, jadi jawaban Contoh 1 adalah <strong>A dan C</strong>. Karena itu pada lembar jawaban Contoh 1, huruf <strong>A dan C</strong> dipilih.
+                </p>
               </div>
-              <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold' }}>Jawaban yang benar adalah : A dan C (Laut : Air)</p>
+              <div>
+                <div style={{ background: '#f9f9f9', padding: '12px 14px', borderRadius: '8px', marginBottom: '8px', display: 'flex', flexWrap: 'wrap', gap: '8px 20px', fontWeight: 'bold' }}>
+                  <span>CONTOH 2 :</span>
+                  <span>A) Selesai</span>
+                  <span>B) Tua</span>
+                  <span>C) Usia</span>
+                  <span>D) Muda</span>
+                </div>
+                <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+                  Pada Contoh 2, kata-kata tua dan muda memiliki arti yang berlawanan satu sama lain. Oleh karena itu, pada lembar jawaban di Contoh 2, huruf <strong>B dan D</strong> dipilih.
+                </p>
+              </div>
             </div>
           </div>
           <button 

@@ -58,10 +58,8 @@ export default function TIKI4() {
       localStorage.removeItem('test_draft_answers_tiki4');
       localStorage.removeItem('test_timer_left_tiki4');
       localStorage.setItem('test_completed_tiki4', 'true');
-      window.location.href = '/testee/session';
-    } else {
-      router.push('/testee/session');
     }
+    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI4...</div>;
@@ -99,13 +97,22 @@ export default function TIKI4() {
           <h2 className="test-instruction-title" style={{ fontSize: '32px', color: '#2c3e50', marginBottom: '20px', fontWeight: '800' }}>TIKI 4 - Hubungan Bentuk</h2>
           <div className="test-instruction-box" style={{ textAlign: 'left', background: '#f8fbff', padding: '25px', borderRadius: '12px', borderLeft: '6px solid #3498db', marginBottom: '35px', lineHeight: '1.7', color: '#444', fontSize: '16px' }}>
             <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 12 Menit (Otomatis berpindah jika waktu habis)</p>
-            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '20px' }}>
-              <h4 style={{ margin: '0 0 15px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '10px' }}>PETUNJUK &amp; CONTOH SOAL</h4>
-              <p style={{ margin: '0 0 10px 0' }}>Pilihlah bentuk yang memiliki pola perubahan bentuk atau hubungan analogi yang sesuai dengan pola soal.</p>
-              <div style={{ marginBottom: '12px' }}>
-                <img src="/soal/tiki4/contoh_1.jpeg" alt="Contoh TIKI 4" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #ddd' }} />
+            <p style={{ margin: '0 0 6px 0' }}>Dalam test ini setiap soal terdiri dari 10 gambar.</p>
+            <p style={{ margin: '0 0 6px 0' }}>Empat gambar pertama dari setiap soal menunjukkan kesamaan dalam suatu hal atau segi tertentu. Dua di antara enam gambar A, B, C, D, E, dan F berikutnya menunjukkan kesamaan dengan keempat gambar pertama itu. Carilah kedua gambar yang dimaksudkan itu. Apabila kedua gambar itu sudah ditemukan, pilihlah pada lembar jawaban di belakang nomor soal yang bersangkutan, huruf-huruf yang menunjukkan gambar tersebut.</p>
+            <p style={{ margin: '0 0 10px 0', fontWeight: 'bold', color: '#0f172a' }}>Dalam sub tes ini terdapat 2 jawaban</p>
+            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div>
+                <img src="/soal/tiki4/contoh_1.jpeg" alt="Contoh 1 TIKI 4" style={{ width: '100%', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '8px' }} />
+                <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+                  Pada <strong>CONTOH 1</strong>, dapat dilihat bahwa 4 gambar yang pertama semuanya adalah segiempat atau bujur sangkar. Dari 6 gambar berikutnya, hanya gambar <strong>A dan F</strong> saja yang menunjukkan kesamaan itu yaitu berupa segiempat atau bujur sangkar. Oleh karena itu, pada lembar jawaban CONTOH 1, huruf <strong>A dan F</strong> yang dipilih.
+                </p>
               </div>
-              <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold' }}>Jawaban yang benar adalah : A dan F (pilih 2 gambar yang memiliki hubungan/pola yang sama)</p>
+              <div>
+                <img src="/soal/tiki4/contoh_2_user.png" alt="Contoh 2 TIKI 4" style={{ width: '100%', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '8px' }} />
+                <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+                  Perhatikan pada <strong>CONTOH 2</strong>. Keempat gambar pertama semuanya dihitamkan dengan cara yang sama, di antara 6 gambar berikutnya, hanya gambar <strong>C dan E</strong> yang dihitamkan dengan cara yang sama. Oleh karena itu, pada lembar jawaban CONTOH 2, huruf <strong>C dan E</strong> dipilih.
+                </p>
+              </div>
             </div>
           </div>
           <button 
@@ -147,10 +154,10 @@ export default function TIKI4() {
 
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(5, 1fr)', 
-            gap: '15px', 
+            gridTemplateColumns: 'repeat(6, 1fr)', 
+            gap: '10px', 
             marginBottom: '40px', 
-            maxWidth: '500px', 
+            maxWidth: '580px', 
             margin: '0 auto 40px' 
           }}>
             {q.options.map((opt, idx) => {

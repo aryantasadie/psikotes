@@ -59,10 +59,8 @@ export default function TIKI2() {
       localStorage.removeItem('test_draft_answers_tiki2');
       localStorage.removeItem('test_timer_left_tiki2');
       localStorage.setItem('test_completed_tiki2', 'true');
-      window.location.href = '/testee/session';
-    } else {
-      router.push('/testee/session');
     }
+    router.push('/testee/session');
   };
 
   if (loading) return <div style={{ padding: '50px', textAlign: 'center', fontFamily: 'sans-serif' }}>Memuat soal TIKI2...</div>;
@@ -100,13 +98,19 @@ export default function TIKI2() {
           <h2 className="test-instruction-title" style={{ fontSize: '32px', color: '#2c3e50', marginBottom: '20px', fontWeight: '800' }}>TIKI 2 - Gabungan Bagian</h2>
           <div className="test-instruction-box" style={{ textAlign: 'left', background: '#f8fbff', padding: '25px', borderRadius: '12px', borderLeft: '6px solid #3498db', marginBottom: '35px', lineHeight: '1.7', color: '#444', fontSize: '16px' }}>
             <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 6 Menit (Otomatis berpindah jika waktu habis)</p>
-            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '20px' }}>
-              <h4 style={{ margin: '0 0 15px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '10px' }}>CONTOH SOAL</h4>
-              <p style={{ margin: '0 0 10px 0' }}>Pilihlah 2 bagian potongan yang jika digabungkan akan membentuk pola target di sebelah kiri.</p>
-              <div style={{ marginBottom: '12px' }}>
-                <img src="/soal/tiki2/contoh/contoh_1.jpeg" alt="Contoh TIKI 2" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #ddd' }} />
+            <p style={{ margin: '0 0 6px 0' }}>Tes berikut ini terdiri dari gambar bentuk-bentuk.</p>
+            <p style={{ margin: '0 0 6px 0' }}>Gambar di sebelah kiri dari setiap soal merupakan bentuk yang terpotong menjadi 3 bagian yang sudah ditentukan. Di sebelah kanannya terdapat 6 gambar A, B, C, D, E, F. Dua di antaranya terbuat dari bagian-bagian yang terdapat di sebelah kiri.</p>
+            <p style={{ margin: '0 0 10px 0' }}>Carilah kedua gambar tersebut, apabila sudah ditemukan, pilihlah pada lembar jawaban di belakang nomor soal yang bersangkutan, huruf-huruf yang menunjukkan gambar yang dimaksudkan.</p>
+            <div className="test-instruction-example" style={{ background: '#fff', padding: '20px', borderRadius: '12px', border: '1px solid #ddd', marginTop: '16px' }}>
+              <h4 style={{ margin: '0 0 14px 0', color: '#2c3e50', borderBottom: '2px solid #eee', paddingBottom: '8px' }}>CONTOH : (Pada sub tes ini ada 2 jawaban)</h4>
+              <div style={{ marginBottom: '16px' }}>
+                <img src="/soal/tiki2/contoh/contoh_1.jpeg" alt="Contoh 1 TIKI 2" style={{ width: '100%', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '8px' }} />
+                <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold', fontSize: '14.5px' }}>NO 1 pilihlah jawaban dalam gambar yaitu B dan D</p>
               </div>
-              <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold' }}>Jawaban yang benar adalah : B dan D</p>
+              <div>
+                <img src="/soal/tiki2/contoh/contoh_2_user.png" alt="Contoh 2 TIKI 2" style={{ width: '100%', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '8px' }} />
+                <p style={{ margin: 0, color: '#27ae60', fontWeight: 'bold', fontSize: '14.5px' }}>NO 2 pilihlah jawaban dalam gambar yaitu C dan F</p>
+              </div>
             </div>
           </div>
           <button 
@@ -148,10 +152,10 @@ export default function TIKI2() {
 
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(5, 1fr)', 
-            gap: '15px', 
+            gridTemplateColumns: 'repeat(6, 1fr)', 
+            gap: '10px', 
             marginBottom: '40px', 
-            maxWidth: '500px', 
+            maxWidth: '580px', 
             margin: '0 auto 40px' 
           }}>
             {q.options.map((opt, idx) => {
