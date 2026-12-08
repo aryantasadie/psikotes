@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/authOptions';
 import { calculateKraepelinFullAnalysis } from '@/lib/kraepelinScoring';
 import { OFFICIAL_KRAEPELIN_MATRIX } from '@/lib/kraepelinMatrix';
 import { isSequenceFinished, parseSequence } from '@/lib/testCompletion';
-import { calculateTikiIQ } from '@/lib/psychographScoring';
+import { calculateTikiIQ, calculateCfitIQ } from '@/lib/psychographScoring';
 
 export async function POST(req: Request) {
   try {
@@ -230,6 +230,59 @@ export async function POST(req: Request) {
         }
       } catch (tikiErr) {
         console.error('Error persisting TIKI IQ result:', tikiErr);
+      }
+    }
+
+    // Jika peserta mengerjakan CFIT 1-4 dan keempatnya sudah lengkap, simpan hasil IQ + Klasifikasi ke DB
+    if (['CFIT 1', 'CFIT 2', 'CFIT 3', 'CFIT 4'].includes(String(testType))) {
+      try {
+        const cfitAnswers = await prisma.answer.findMany({
+          where: {
+            participantId: participant.id,
+            question: { testType: { in: ['CFIT 1', 'CFIT 2', 'CFIT 3', 'CFIT 4'] } }
+          },
+          include: { question: true }
+        });
+        const cfitIq = calculateCfitIQ(cfitAnswers);
+        if (cfitIq) {
+          const cfitIqPayload = {
+            cfit1Raw: cfitIq.cfit1Raw,
+            cfit2Raw: cfitIq.cfit2Raw,
+            cfit3Raw: cfitIq.cfit3Raw,
+            cfit4Raw: cfitIq.cfit4Raw,
+            totalRawScore: cfitIq.totalRawScore,
+            iq: cfitIq.iq,
+            classification: cfitIq.classification.label,
+            classificationFull: cfitIq.classification.full,
+            scale: cfitIq.scale
+          };
+          await prisma.$transaction([
+            prisma.testResultRaw.deleteMany({
+              where: { participantId: participant.id, testType: 'CFIT_IQ' }
+            }),
+            prisma.testResultRaw.create({
+              data: {
+                participantId: participant.id,
+                testType: 'CFIT_IQ',
+                rawData: JSON.stringify(cfitIqPayload)
+              }
+            }),
+            prisma.testResultNormalized.deleteMany({
+              where: {
+                participantId: participant.id,
+                parameter: { in: ['CFIT_IQ_VALUE', 'CFIT_IQ_SCALE'] }
+              }
+            }),
+            prisma.testResultNormalized.createMany({
+              data: [
+                { participantId: participant.id, parameter: 'CFIT_IQ_VALUE', score: cfitIq.iq },
+                { participantId: participant.id, parameter: 'CFIT_IQ_SCALE', score: cfitIq.scale }
+              ]
+            })
+          ]);
+        }
+      } catch (cfitErr) {
+        console.error('Error persisting CFIT IQ result:', cfitErr);
       }
     }
 

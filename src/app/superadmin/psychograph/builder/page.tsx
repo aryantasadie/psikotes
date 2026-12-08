@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 /* ─── Constants ───────────────────────────────────────────── */
 const AVAILABLE_INSTRUMENTS = [
-  "WPT","IQ TIKI","TIKI 1","TIKI 2","TIKI 3","TIKI 4","TIKI 6",
+  "WPT","IQ TIKI","IQ CFIT","TIKI 1","TIKI 2","TIKI 3","TIKI 4","TIKI 6",
   "IST Subtes 1","IST Subtes 2","IST Subtes 3","IST Subtes 4",
   "IST Subtes 5","IST Subtes 6","IST Subtes 7","IST Subtes 8",
   "PAPI Skala L","PAPI Skala P","PAPI Skala I","PAPI Skala C","PAPI Skala D",
@@ -95,6 +95,11 @@ function normalizeSequence(seq: string[]): string[] {
       s.add("TIKI 2");
       s.add("TIKI 3");
       s.add("TIKI 4");
+    } else if (itemLower === "iq cfit" || itemLower === "cfit iq") {
+      s.add("CFIT 1");
+      s.add("CFIT 2");
+      s.add("CFIT 3");
+      s.add("CFIT 4");
     } else if (itemLower.startsWith("kraepelin") || itemLower.startsWith("kreapelin")) {
       s.add("Kraepelin");
     } else if (itemLower.startsWith("papi")) {

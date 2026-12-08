@@ -224,6 +224,78 @@ export function calculateTikiIQ(answers: any[]): TikiIQResult | null {
   };
 }
 
+// Konversi Total Raw Score (RS 0-49/50) CFIT 3A & 3B (usia 17 th ke atas) ke Skala IQ
+export const CFIT_IQ_TABLE: Record<number, number> = {
+  0: 38,  1: 40,  2: 43,  3: 45,  4: 47,  5: 48,  6: 52,  7: 55,  8: 57,  9: 60,
+  10: 63, 11: 67, 12: 70, 13: 72, 14: 75, 15: 78, 16: 81, 17: 85, 18: 88, 19: 91,
+  20: 94, 21: 96, 22: 100, 23: 103, 24: 106, 25: 109, 26: 113, 27: 116, 28: 119, 29: 121,
+  30: 124, 31: 128, 32: 131, 33: 133, 34: 137, 35: 140, 36: 142, 37: 145, 38: 149, 39: 152,
+  40: 155, 41: 157, 42: 161, 43: 165, 44: 167, 45: 169, 46: 173, 47: 176, 48: 179, 49: 183,
+  50: 183,
+};
+
+export const getCfitIQ = (totalRawScore: number): number => {
+  if (totalRawScore >= 49) return 183;
+  if (totalRawScore <= 0) return 38;
+  return CFIT_IQ_TABLE[totalRawScore] ?? 38;
+};
+
+export const getCfitIQClassification = (iq: number) => {
+  if (iq >= 170) return { label: 'Genius', full: 'Genius', scale: 5, color: '#047857', bg: '#ECFDF5' };
+  if (iq >= 140) return { label: 'Very Superior', full: 'Very Superior', scale: 5, color: '#047857', bg: '#ECFDF5' };
+  if (iq >= 120) return { label: 'Superior', full: 'Superior', scale: 5, color: '#047857', bg: '#ECFDF5' };
+  if (iq >= 110) return { label: 'High Average', full: 'High Average', scale: 4, color: '#1D4ED8', bg: '#EFF6FF' };
+  if (iq >= 90)  return { label: 'Average', full: 'Average', scale: 3, color: '#B45309', bg: '#FFFBEB' };
+  if (iq >= 80)  return { label: 'Low Average', full: 'Low Average', scale: 2, color: '#C2410C', bg: '#FFF7ED' };
+  if (iq >= 70)  return { label: 'Borderline', full: 'Borderline (Mental Retardation)', scale: 1, color: '#B91C1C', bg: '#FEF2F2' };
+  return { label: 'Mentally Defective', full: 'Mentally Defective', scale: 1, color: '#B91C1C', bg: '#FEF2F2' };
+};
+
+export interface CfitIQResult {
+  cfit1Raw: number;
+  cfit2Raw: number;
+  cfit3Raw: number;
+  cfit4Raw: number;
+  totalRawScore: number;
+  iq: number;
+  classification: ReturnType<typeof getCfitIQClassification>;
+  scale: number;
+}
+
+export function calculateCfitIQ(answers: any[]): CfitIQResult | null {
+  if (!Array.isArray(answers) || answers.length === 0) return null;
+
+  const subtests = ['CFIT 1', 'CFIT 2', 'CFIT 3', 'CFIT 4'] as const;
+  const rawScores: Record<string, number> = {};
+
+  for (const subtest of subtests) {
+    const subAnswers = answers.filter((a: any) => a.question && a.question.testType === subtest);
+    if (subAnswers.length === 0) return null; // Wajib lengkap 4 subtes CFIT (1, 2, 3, 4)
+
+    let correct = 0;
+    subAnswers.forEach((ans: any) => {
+      if (!ans.question || !ans.question.correct) return;
+      if (checkAnswerMatch(ans.selectedOption, ans.question.correct, subtest)) correct++;
+    });
+    rawScores[subtest] = correct;
+  }
+
+  const totalRawScore = rawScores['CFIT 1'] + rawScores['CFIT 2'] + rawScores['CFIT 3'] + rawScores['CFIT 4'];
+  const iq = getCfitIQ(totalRawScore);
+  const classification = getCfitIQClassification(iq);
+
+  return {
+    cfit1Raw: rawScores['CFIT 1'],
+    cfit2Raw: rawScores['CFIT 2'],
+    cfit3Raw: rawScores['CFIT 3'],
+    cfit4Raw: rawScores['CFIT 4'],
+    totalRawScore,
+    iq,
+    classification,
+    scale: classification.scale,
+  };
+}
+
 export const getWPTIQ = (r: number) => {
   const map = [59,59,61,64,67,69,71,73,75,78,80,81,83,86,88,90,93,95,97,98,100,102,104,106,108,111,113,114,116,118,120,121,123,125,126,128,130,132,134,136,138,140,142,143];
   if (r >= 44) return 146;
@@ -763,11 +835,13 @@ export function calculateComputerScores(participant: any): Record<string, number
   const tiki4Val = calculateTikiScale('TIKI 4');
   const tiki6Val = calculateTikiScale('TIKI 6');
   const tikiIqVal = calculateTikiIQ(answers)?.scale ?? null;
+  const cfitIqVal = calculateCfitIQ(answers)?.scale ?? null;
 
   const getInstrumentScore = (inst: string): number | null => {
     const clean = inst.trim().toUpperCase();
     if (clean === 'WPT') return wptVal;
     if (clean.includes('IQ TIKI') || clean.includes('TIKI IQ') || clean.includes('TIKI_IQ')) return tikiIqVal;
+    if (clean.includes('IQ CFIT') || clean.includes('CFIT IQ') || clean.includes('CFIT_IQ') || clean.startsWith('CFIT')) return cfitIqVal;
     if (clean.includes('TIKI 1')) return tiki1Val;
     if (clean.includes('TIKI 2')) return tiki2Val;
     if (clean.includes('TIKI 3')) return tiki3Val;
@@ -805,7 +879,7 @@ export function calculateComputerScores(participant: any): Record<string, number
   };
 
   // Base Cognitive Scales
-  const cogScale = wptVal ?? tikiIqVal ?? tiki6Val ?? ist3Val ?? 3;
+  const cogScale = wptVal ?? tikiIqVal ?? cfitIqVal ?? tiki6Val ?? ist3Val ?? 3;
   const verbalScale = avgFloor(ist2Val, tiki3Val, wptVal);
   const logicScale = avgFloor(ist3Val, ist6Val, wptVal);
   const abstractScale = avgFloor(ist4Val, ist6Val, ist7Val, ist8Val, tiki6Val, wptVal);

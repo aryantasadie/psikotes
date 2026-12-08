@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 import { useParams, useRouter, usePathname } from 'next/navigation';
-import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores, calculateTikiIQ } from '@/lib/psychographScoring';
+import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores, calculateTikiIQ, calculateCfitIQ } from '@/lib/psychographScoring';
 import TikiCertificateDocument from '@/components/TikiCertificateDocument';
 import { formatCertificateNumber, parseCertificates } from '@/lib/certificates';
 import Link from 'next/link';
@@ -3946,6 +3946,49 @@ export default function ReportDetailPage() {
                                   Buka Sertifikat PDF
                                 </button>
                               )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  } else if (selectedTest.startsWith('CFIT')) {
+                    const cfitIqSummary = calculateCfitIQ(participant.answers || []);
+                    return (
+                      <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                          <div style={{ flex: '1 1 220px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
+                            <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Skor Mentah ({selectedTest})</div>
+                            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>{rawScore} <span style={{fontSize:'1.2rem', color:'#94A3B8', fontWeight: 500}}>/ {questions.length}</span></div>
+                            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '0.75rem' }}>
+                              <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 700, background: '#D1FAE5', padding: '4px 10px', borderRadius: '12px' }}>BENAR: {rawScore}</span>
+                              <span style={{ fontSize: '0.75rem', color: '#B91C1C', fontWeight: 700, background: '#FEE2E2', padding: '4px 10px', borderRadius: '12px' }}>SALAH: {questions.length - rawScore}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {cfitIqSummary && (
+                          <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                            <div>
+                              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0D9488', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                Konversi IQ CFIT 3A (Gabungan 4 Subtes: 1, 2, 3, 4)
+                              </div>
+                              <div style={{ fontSize: '0.85rem', color: '#475569', marginTop: '4px' }}>
+                                CFIT 1 ({cfitIqSummary.cfit1Raw}) + CFIT 2 ({cfitIqSummary.cfit2Raw}) + CFIT 3 ({cfitIqSummary.cfit3Raw}) + CFIT 4 ({cfitIqSummary.cfit4Raw}) = <strong style={{ color: '#0F172A' }}>Total RS {cfitIqSummary.totalRawScore} / 50</strong>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                              <div style={{ textAlign: 'center', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Skor IQ</div>
+                                <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0F172A' }}>{cfitIqSummary.iq}</div>
+                              </div>
+                              <div style={{ textAlign: 'center', background: cfitIqSummary.classification.bg, border: `1px solid ${cfitIqSummary.classification.color}40`, borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: cfitIqSummary.classification.color, fontWeight: 700, textTransform: 'uppercase' }}>Klasifikasi</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: cfitIqSummary.classification.color }}>{cfitIqSummary.classification.label}</div>
+                              </div>
+                              <div style={{ textAlign: 'center', background: '#F0FDFA', border: '1px solid #99F6E4', borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: '#0F766E', fontWeight: 700, textTransform: 'uppercase' }}>Skala Psikogram</div>
+                                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F766E' }}>{cfitIqSummary.scale} / 5</div>
+                              </div>
                             </div>
                           </div>
                         )}
