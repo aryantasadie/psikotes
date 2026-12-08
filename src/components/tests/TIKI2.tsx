@@ -97,7 +97,7 @@ export default function TIKI2() {
         <div className="test-instruction-card" style={{ maxWidth: '700px', background: 'white', padding: '50px', borderRadius: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.08)', textAlign: 'center' }}>
           <h2 className="test-instruction-title" style={{ fontSize: '32px', color: '#2c3e50', marginBottom: '20px', fontWeight: '800' }}>TIKI 2 - Gabungan Bagian</h2>
           <div className="test-instruction-box" style={{ textAlign: 'left', background: '#f8fbff', padding: '25px', borderRadius: '12px', borderLeft: '6px solid #3498db', marginBottom: '35px', lineHeight: '1.7', color: '#444', fontSize: '16px' }}>
-            <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 6 Menit (Otomatis berpindah jika waktu habis)</p>
+            <p style={{ margin: '0 0 10px 0' }}><strong>Waktu Pengerjaan:</strong> 7 Menit (Otomatis berpindah jika waktu habis)</p>
             <p style={{ margin: '0 0 6px 0' }}>Tes berikut ini terdiri dari gambar bentuk-bentuk.</p>
             <p style={{ margin: '0 0 6px 0' }}>Gambar di sebelah kiri dari setiap soal merupakan bentuk yang terpotong menjadi 3 bagian yang sudah ditentukan. Di sebelah kanannya terdapat 6 gambar A, B, C, D, E, F. Dua di antaranya terbuat dari bagian-bagian yang terdapat di sebelah kiri.</p>
             <p style={{ margin: '0 0 10px 0' }}>Carilah kedua gambar tersebut, apabila sudah ditemukan, pilihlah pada lembar jawaban di belakang nomor soal yang bersangkutan, huruf-huruf yang menunjukkan gambar yang dimaksudkan.</p>
@@ -133,8 +133,8 @@ export default function TIKI2() {
 
   return (
     <div style={{ padding: '30px 30px 160px 30px', fontFamily: '"Inter", sans-serif', background: '#f4f7f6', minHeight: '100vh', color: '#333', display: 'flex', alignItems: 'center', position: 'relative' }}>
-      {/* Top Left Floating Timer (6 Min, Auto Submit) */}
-      <TestTimer durationSeconds={6 * 60} autoSubmit={true} onTimeUp={handleFinish} isActive={!showInstruction} testName="TIKI 2" />
+      {/* Top Left Floating Timer (7 Min, Auto Submit) */}
+      <TestTimer durationSeconds={7 * 60} autoSubmit={true} onTimeUp={handleFinish} isActive={!showInstruction} testName="TIKI 2" />
 
       <div style={{ maxWidth: '1100px', margin: '0 auto', display: 'flex', gap: '30px', alignItems: 'flex-start', flexWrap: 'wrap', width: '100%' }}>
         {/* Main Test Card */}
