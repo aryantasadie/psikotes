@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 import { useParams, useRouter, usePathname } from 'next/navigation';
-import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores } from '@/lib/psychographScoring';
+import { resolveFinalAspectScore, resolveTargetScore, calculateComputerScores, calculateTikiIQ } from '@/lib/psychographScoring';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { ASPECT_DESCRIPTIONS } from '../../job-positions/builder/page';
@@ -3838,26 +3838,56 @@ export default function ReportDetailPage() {
                     else if (selectedTest === 'TIKI 6') stdScore = getTiki6Norm(rawScore);
                     
                     const cls = getTikiClassification(stdScore);
+                    const tikiIqSummary = calculateTikiIQ(participant.answers || []);
                     
-                                        return (
-                                        <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                        <div style={{ flex: '1 1 200px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
-                          <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Skor Mentah</div>
-                          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>{rawScore} <span style={{fontSize:'1.2rem', color:'#94A3B8', fontWeight: 500}}>/ {questions.length}</span></div>
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '0.75rem' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 700, background: '#D1FAE5', padding: '4px 10px', borderRadius: '12px' }}>BENAR: {rawScore}</span>
-                            <span style={{ fontSize: '0.75rem', color: '#B91C1C', fontWeight: 700, background: '#FEE2E2', padding: '4px 10px', borderRadius: '12px' }}>SALAH: {questions.length - rawScore}</span>
+                    return (
+                      <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                          <div style={{ flex: '1 1 200px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
+                            <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Skor Mentah</div>
+                            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>{rawScore} <span style={{fontSize:'1.2rem', color:'#94A3B8', fontWeight: 500}}>/ {questions.length}</span></div>
+                            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginTop: '0.75rem' }}>
+                              <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 700, background: '#D1FAE5', padding: '4px 10px', borderRadius: '12px' }}>BENAR: {rawScore}</span>
+                              <span style={{ fontSize: '0.75rem', color: '#B91C1C', fontWeight: 700, background: '#FEE2E2', padding: '4px 10px', borderRadius: '12px' }}>SALAH: {questions.length - rawScore}</span>
+                            </div>
+                          </div>
+                          <div style={{ flex: '1 1 200px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
+                            <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Skor Standar</div>
+                            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>{stdScore}</div>
+                          </div>
+                          <div style={{ flex: '1 1 200px', background: cls.bg, border: `1px solid ${cls.color}40`, borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
+                            <div style={{ fontSize: '0.85rem', color: cls.color, fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Klasifikasi</div>
+                            <div style={{ fontSize: '2.5rem', fontWeight: 800, color: cls.color }}>{cls.label}</div>
+                            <div style={{ fontSize: '0.95rem', color: cls.color, marginTop: '0.25rem', fontWeight: 600 }}>{cls.full}</div>
                           </div>
                         </div>
-                        <div style={{ flex: '1 1 200px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
-                          <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Skor Standar</div>
-                          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>{stdScore}</div>
-                        </div>
-                        <div style={{ flex: '1 1 200px', background: cls.bg, border: `1px solid ${cls.color}40`, borderRadius: '12px', padding: '1.5rem', textAlign: 'center' }}>
-                          <div style={{ fontSize: '0.85rem', color: cls.color, fontWeight: 600, marginBottom: '0.5rem', textTransform: 'uppercase' }}>Klasifikasi</div>
-                          <div style={{ fontSize: '2.5rem', fontWeight: 800, color: cls.color }}>{cls.label}</div>
-                          <div style={{ fontSize: '0.95rem', color: cls.color, marginTop: '0.25rem', fontWeight: 600 }}>{cls.full}</div>
-                        </div>
+
+                        {tikiIqSummary && (
+                          <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                            <div>
+                              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0D9488', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                Konversi IQ TIKI Tinggi (Gabungan 4 Subtes: 1, 2, 3, 4)
+                              </div>
+                              <div style={{ fontSize: '0.85rem', color: '#475569', marginTop: '4px' }}>
+                                TIKI 1 ({tikiIqSummary.tiki1Std}) + TIKI 2 ({tikiIqSummary.tiki2Std}) + TIKI 3 ({tikiIqSummary.tiki3Std}) + TIKI 4 ({tikiIqSummary.tiki4Std}) = <strong style={{ color: '#0F172A' }}>Total Skor {tikiIqSummary.totalStdScore}</strong>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                              <div style={{ textAlign: 'center', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Skor IQ</div>
+                                <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0F172A' }}>{tikiIqSummary.iq}</div>
+                              </div>
+                              <div style={{ textAlign: 'center', background: tikiIqSummary.classification.bg, border: `1px solid ${tikiIqSummary.classification.color}40`, borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: tikiIqSummary.classification.color, fontWeight: 700, textTransform: 'uppercase' }}>Klasifikasi</div>
+                                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: tikiIqSummary.classification.color }}>{tikiIqSummary.classification.label}</div>
+                              </div>
+                              <div style={{ textAlign: 'center', background: '#F0FDFA', border: '1px solid #99F6E4', borderRadius: '10px', padding: '8px 16px' }}>
+                                <div style={{ fontSize: '0.72rem', color: '#0F766E', fontWeight: 700, textTransform: 'uppercase' }}>Skala Psikogram</div>
+                                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F766E' }}>{tikiIqSummary.scale} / 5</div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   } else if (selectedTest === 'WPT') {

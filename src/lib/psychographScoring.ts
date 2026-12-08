@@ -142,6 +142,88 @@ export const getTikiClassification = (s: number) => {
   return { label: 'BS', full: 'Baik Sekali' };
 };
 
+// Konversi Total Skor Standar 4 Subtes (TIKI 1, 2, 3, 4) TIKI Tinggi ke Skala IQ
+export const TIKI_IQ_TABLE: Record<number, number> = {
+  96: 145, 95: 144, 94: 143, 93: 142, 92: 140, 91: 139, 90: 138, 89: 137,
+  88: 135, 87: 134, 86: 133, 85: 132, 84: 131, 83: 130, 82: 129, 81: 127,
+  80: 126, 79: 125, 78: 124, 77: 123, 76: 122, 75: 120, 74: 119, 73: 118,
+  72: 117, 71: 115, 70: 114, 69: 113, 68: 112, 67: 110, 66: 109,
+  65: 108, 64: 107, 63: 106, 62: 105, 61: 104, 60: 103, 59: 102, 58: 100,
+  57: 99,  56: 98,  55: 97,  54: 96,  53: 94,  52: 93,  51: 92,  50: 91,
+  49: 90,  48: 89,  47: 87,  46: 86,  45: 85,  44: 84,  43: 83,
+  42: 81,  41: 80,  40: 79,  39: 78,  38: 77,  37: 75,  36: 74,  35: 73,
+  34: 72,  33: 71,  32: 70,  31: 68,  30: 67,  29: 66,  28: 65,  27: 64,
+  26: 62,  25: 61,  24: 60,  23: 58,  22: 57,  21: 56,  20: 55,  19: 54,
+  18: 53,  17: 52,
+};
+
+export const getTikiIQ = (totalStdScore: number): number => {
+  if (totalStdScore >= 96) return 145;
+  if (totalStdScore <= 17) return 52;
+  return TIKI_IQ_TABLE[totalStdScore] ?? 52;
+};
+
+export const getTikiIQClassification = (totalStdScore: number) => {
+  if (totalStdScore >= 89) return { label: 'BS+', full: 'Baik Sekali (+)', scale: 5, color: '#047857', bg: '#ECFDF5' };
+  if (totalStdScore >= 81) return { label: 'BS-', full: 'Baik Sekali (-)', scale: 5, color: '#047857', bg: '#ECFDF5' };
+  if (totalStdScore >= 73) return { label: 'B+',  full: 'Baik (+)',        scale: 4, color: '#1D4ED8', bg: '#EFF6FF' };
+  if (totalStdScore >= 66) return { label: 'B-',  full: 'Baik (-)',        scale: 4, color: '#1D4ED8', bg: '#EFF6FF' };
+  if (totalStdScore >= 58) return { label: 'S+',  full: 'Sedang (+)',      scale: 3, color: '#B45309', bg: '#FFFBEB' };
+  if (totalStdScore >= 50) return { label: 'S-',  full: 'Sedang (-)',      scale: 3, color: '#B45309', bg: '#FFFBEB' };
+  if (totalStdScore >= 43) return { label: 'K+',  full: 'Kurang (+)',      scale: 2, color: '#C2410C', bg: '#FFF7ED' };
+  if (totalStdScore >= 35) return { label: 'K-',  full: 'Kurang (-)',      scale: 2, color: '#C2410C', bg: '#FFF7ED' };
+  return { label: 'KS+', full: 'Kurang Sekali (+)', scale: 1, color: '#B91C1C', bg: '#FEF2F2' };
+};
+
+export interface TikiIQResult {
+  tiki1Std: number;
+  tiki2Std: number;
+  tiki3Std: number;
+  tiki4Std: number;
+  totalStdScore: number;
+  iq: number;
+  classification: ReturnType<typeof getTikiIQClassification>;
+  scale: number;
+}
+
+export function calculateTikiIQ(answers: any[]): TikiIQResult | null {
+  if (!Array.isArray(answers) || answers.length === 0) return null;
+
+  const subtests = ['TIKI 1', 'TIKI 2', 'TIKI 3', 'TIKI 4'] as const;
+  const stdScores: Record<string, number> = {};
+
+  for (const subtest of subtests) {
+    const subAnswers = answers.filter((a: any) => a.question && a.question.testType === subtest);
+    if (subAnswers.length === 0) return null; // Wajib lengkap 4 subtes (1, 2, 3, 4)
+
+    let correct = 0;
+    subAnswers.forEach((ans: any) => {
+      if (!ans.question || !ans.question.correct) return;
+      if (checkAnswerMatch(ans.selectedOption, ans.question.correct, subtest)) correct++;
+    });
+
+    if (subtest === 'TIKI 1') stdScores[subtest] = getTiki1Norm(correct);
+    else if (subtest === 'TIKI 2') stdScores[subtest] = getTiki2Norm(correct);
+    else if (subtest === 'TIKI 3') stdScores[subtest] = getTiki3Norm(correct);
+    else if (subtest === 'TIKI 4') stdScores[subtest] = getTiki4Norm(correct);
+  }
+
+  const totalStdScore = stdScores['TIKI 1'] + stdScores['TIKI 2'] + stdScores['TIKI 3'] + stdScores['TIKI 4'];
+  const iq = getTikiIQ(totalStdScore);
+  const classification = getTikiIQClassification(totalStdScore);
+
+  return {
+    tiki1Std: stdScores['TIKI 1'],
+    tiki2Std: stdScores['TIKI 2'],
+    tiki3Std: stdScores['TIKI 3'],
+    tiki4Std: stdScores['TIKI 4'],
+    totalStdScore,
+    iq,
+    classification,
+    scale: classification.scale,
+  };
+}
+
 export const getWPTIQ = (r: number) => {
   const map = [59,59,61,64,67,69,71,73,75,78,80,81,83,86,88,90,93,95,97,98,100,102,104,106,108,111,113,114,116,118,120,121,123,125,126,128,130,132,134,136,138,140,142,143];
   if (r >= 44) return 146;
@@ -680,10 +762,12 @@ export function calculateComputerScores(participant: any): Record<string, number
   const tiki3Val = calculateTikiScale('TIKI 3');
   const tiki4Val = calculateTikiScale('TIKI 4');
   const tiki6Val = calculateTikiScale('TIKI 6');
+  const tikiIqVal = calculateTikiIQ(answers)?.scale ?? null;
 
   const getInstrumentScore = (inst: string): number | null => {
     const clean = inst.trim().toUpperCase();
     if (clean === 'WPT') return wptVal;
+    if (clean.includes('IQ TIKI') || clean.includes('TIKI IQ') || clean.includes('TIKI_IQ')) return tikiIqVal;
     if (clean.includes('TIKI 1')) return tiki1Val;
     if (clean.includes('TIKI 2')) return tiki2Val;
     if (clean.includes('TIKI 3')) return tiki3Val;
@@ -721,7 +805,7 @@ export function calculateComputerScores(participant: any): Record<string, number
   };
 
   // Base Cognitive Scales
-  const cogScale = wptVal ?? tiki6Val ?? ist3Val ?? 3;
+  const cogScale = wptVal ?? tikiIqVal ?? tiki6Val ?? ist3Val ?? 3;
   const verbalScale = avgFloor(ist2Val, tiki3Val, wptVal);
   const logicScale = avgFloor(ist3Val, ist6Val, wptVal);
   const abstractScale = avgFloor(ist4Val, ist6Val, ist7Val, ist8Val, tiki6Val, wptVal);
